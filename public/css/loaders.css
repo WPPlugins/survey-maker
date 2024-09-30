@@ -56,7 +56,14 @@
   }
 }
 
-
+.ays-survey-container .ays-survey-wait-loading-loader{
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  display: none;
+}
 
 /* Quiz loader klor */
 
@@ -639,55 +646,55 @@
 
 
 /* Survey loader 1 (default) */
-.ays-survey-loader-1 {
+.ays-survey-loader-snake {
   text-align: center;
   margin: 0 auto;
   width: 200px;
 }
 
-.ays-survey-loader-1 div {
+.ays-survey-loader-snake div {
   font-size: 15px;
   padding: 0 10px;
   opacity: 0;
   display: inline-block;
 }
-.ays-survey-loader-1 div:after {
+.ays-survey-loader-snake div:after {
   font-family: FontAwesome;
   content: '\f111';
 }
 
-.ays-survey-loader-1 div:nth-child(1) {
-  -webkit-animation: ays-survey-loader-1 3s 600ms infinite ease-in-out;
-  animation: ays-survey-loader-1 3s 600ms infinite ease-in-out;
+.ays-survey-loader-snake div:nth-child(1) {
+  -webkit-animation: ays-survey-loader-snake 3s 600ms infinite ease-in-out;
+  animation: ays-survey-loader-snake 3s 600ms infinite ease-in-out;
 }
 
-.ays-survey-loader-1 div:nth-child(2) {
-  -webkit-animation: ays-survey-loader-1 3s 500ms infinite ease-in-out;
-  animation: ays-survey-loader-1 3s 500ms infinite ease-in-out;
+.ays-survey-loader-snake div:nth-child(2) {
+  -webkit-animation: ays-survey-loader-snake 3s 500ms infinite ease-in-out;
+  animation: ays-survey-loader-snake 3s 500ms infinite ease-in-out;
 }
 
-.ays-survey-loader-1 div:nth-child(3) {
-  -webkit-animation: ays-survey-loader-1 3s 400ms infinite ease-in-out;
-  animation: ays-survey-loader-1 3s 400ms infinite ease-in-out;
+.ays-survey-loader-snake div:nth-child(3) {
+  -webkit-animation: ays-survey-loader-snake 3s 400ms infinite ease-in-out;
+  animation: ays-survey-loader-snake 3s 400ms infinite ease-in-out;
 }
 
-.ays-survey-loader-1 div:nth-child(4) {
-  -webkit-animation: ays-survey-loader-1 3s 300ms infinite ease-in-out;
-  animation: ays-survey-loader-1 3s 300ms infinite ease-in-out;
+.ays-survey-loader-snake div:nth-child(4) {
+  -webkit-animation: ays-survey-loader-snake 3s 300ms infinite ease-in-out;
+  animation: ays-survey-loader-snake 3s 300ms infinite ease-in-out;
 }
 
-.ays-survey-loader-1 div:nth-child(5) {
-  -webkit-animation: ays-survey-loader-1 3s 200ms infinite ease-in-out;
-  animation: ays-survey-loader-1 3s 200ms infinite ease-in-out;
+.ays-survey-loader-snake div:nth-child(5) {
+  -webkit-animation: ays-survey-loader-snake 3s 200ms infinite ease-in-out;
+  animation: ays-survey-loader-snake 3s 200ms infinite ease-in-out;
 }
 
-.ays-survey-loader-1 div:nth-child(6) {
-  -webkit-animation: ays-survey-loader-1 3s 100ms infinite ease-in-out;
-  animation: ays-survey-loader-1 3s 100ms infinite ease-in-out;
+.ays-survey-loader-snake div:nth-child(6) {
+  -webkit-animation: ays-survey-loader-snake 3s 100ms infinite ease-in-out;
+  animation: ays-survey-loader-snake 3s 100ms infinite ease-in-out;
 }
 
 
-@keyframes ays-survey-loader-1 {
+@keyframes ays-survey-loader-snake {
   0% {
     opacity: 0;
     transform: translateX(-300px) scale(1);
@@ -705,7 +712,7 @@
     transform: translateX(300px) scale(2);
   }
 }
-@-webkit-keyframes ays-survey-loader-1 {
+@-webkit-keyframes ays-survey-loader-snake {
   0% {
     opacity: 0;
     -webkit-transform: translateX(-300px);

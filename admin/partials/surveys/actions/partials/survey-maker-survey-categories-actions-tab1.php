@@ -2,22 +2,22 @@
     <div class="form-group row">
         <div class="col-sm-2">
             <label for='ays-title'>
-                <?php echo __('Title', $this->plugin_name); ?>
-                <a class="ays_help" data-toggle="tooltip" title="<?php echo __('Title of the survey category',$this->plugin_name); ?>">
+                <?php echo __('Title', "survey-maker"); ?>
+                <a class="ays_help" data-toggle="tooltip" title="<?php echo __('Set the survey category title.',"survey-maker"); ?>">
                     <i class="ays_fa ays_fa_info_circle"></i>
                 </a>
             </label>
         </div>
         <div class="col-sm-10">
-            <input type="text" class="ays-text-input" id='ays-title' name='<?php echo $html_name_prefix; ?>title'
-                   value="<?php echo $title; ?>" required />
+            <input type="text" class="ays-text-input" id='ays-title' name='<?php echo esc_attr($html_name_prefix); ?>title'
+                   value="<?php echo esc_attr($title); ?>" />
         </div>
     </div> <!-- Title -->
     <hr/>
     <div class='ays-field-dashboard'>
         <label for='ays-description'>
-            <?php echo __('Description', $this->plugin_name); ?>
-            <a class="ays_help" data-toggle="tooltip" title="<?php echo __('Provide more information about the survey category',$this->plugin_name)?>">
+            <?php echo __('Description', "survey-maker"); ?>
+            <a class="ays_help" data-toggle="tooltip" title="<?php echo __('Provide more information about the survey category. Attach images or any other media to its description if you wish.',"survey-maker")?>">
                 <i class="ays_fa ays_fa_info_circle"></i>
             </a>
         </label>
@@ -25,7 +25,7 @@
             $content = $description;
             $editor_id = 'ays-description';
             $settings = array( 
-                'editor_height' => '4',
+                'editor_height' => $survey_wp_editor_height,
                 'textarea_name' => $html_name_prefix . 'description',
                 'editor_class' => 'ays-textarea'
             );
@@ -36,17 +36,17 @@
     <div class="form-group row">
         <div class="col-sm-2">
             <label for="ays-status">
-                <?php echo __('Category status', $this->plugin_name); ?>
-                <a class="ays_help" data-toggle="tooltip" title="<?php echo __('Choose whether the quiz is active or not.If you choose Unpublished option, the quiz won’t be shown anywhere in your website (You don’t need to remove shortcodes).',$this->plugin_name)?>">
+                <?php echo __('Category status', "survey-maker"); ?>
+                <a class="ays_help" data-toggle="tooltip" title="<?php echo htmlspecialchars( __("Decide whether the survey category is active or not. If the category is a draft, it won't be shown anywhere on your website (you don't need to remove shortcodes).","survey-maker") ); ?>">
                     <i class="ays_fa ays_fa_info_circle"></i>
                 </a>
             </label>
         </div>
         <div class="col-sm-10">
-            <select id="ays-status" name="<?php echo $html_name_prefix; ?>status">
+            <select id="ays-status" name="<?php echo esc_attr($html_name_prefix); ?>status">
                 <option></option>
-                <option <?php selected( $status, 'published' ); ?> value="published"><?php echo __( "Published", $this->plugin_name ); ?></option>
-                <option <?php selected( $status, 'draft' ); ?> value="draft"><?php echo __( "Draft", $this->plugin_name ); ?></option>
+                <option <?php selected( esc_attr($status), 'published' ); ?> value="published"><?php echo __( "Published", "survey-maker" ); ?></option>
+                <option <?php selected( esc_attr($status), 'draft' ); ?> value="draft"><?php echo __( "Draft", "survey-maker" ); ?></option>
             </select>
         </div>
     </div> <!-- Status -->

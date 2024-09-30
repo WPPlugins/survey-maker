@@ -6,76 +6,120 @@ class Survey_Maker_Settings_Actions {
         $this->plugin_name = $plugin_name;
     }
 
-    public function store_data($data){
+    public function store_data(){
         global $wpdb;
         $settings_table = $wpdb->prefix . "ayssurvey_settings";
-        if( isset($data["settings_action"]) && wp_verify_nonce( $data["settings_action"], 'settings_action' ) ){
+        $name_prefix = 'ays_';
+        if( isset($_REQUEST["settings_action"]) && wp_verify_nonce( sanitize_text_field( $_REQUEST["settings_action"] ), 'settings_action' ) ){
             $success = 0;
 
-            $roles = (isset($data['ays_user_roles']) && !empty($data['ays_user_roles'])) ? $data['ays_user_roles'] : array('administrator');
+            $roles = (isset($_REQUEST['ays_user_roles']) && !empty($_REQUEST['ays_user_roles'])) ? array_map( 'sanitize_text_field', $_REQUEST['ays_user_roles'] ) : array('administrator');
+            
+            $fields = array();
 
-            // $next_button            = (isset($data['ays_next_button']) && $data['ays_next_button'] != '') ? $data['ays_next_button'] : 'Next' ;
-            // $finish_button          = (isset($data['ays_finish_button']) && $data['ays_finish_button'] != '') ? $data['ays_finish_button'] : 'Finish' ;
+            // Survey Question default type
+            $survey_default_type = (isset($_REQUEST[$name_prefix .'survey_default_type']) && $_REQUEST[$name_prefix .'survey_default_type'] != '') ? sanitize_text_field($_REQUEST[$name_prefix .'survey_default_type']) : '';
+            $survey_answer_default_count = (isset($_REQUEST[$name_prefix . 'survey_answer_default_count']) && $_REQUEST[$name_prefix . 'survey_answer_default_count'] != '') ? absint( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_answer_default_count'] ) ) : 1;
 
-            // $buttons_texts = array(
-            //     'next_button'           => $next_button,
-            //     'previous_button'       => $previous_button,
-            // );
+            // Textarea height (public)
+            $survey_textarea_height = (isset($_REQUEST[$name_prefix . 'survey_textarea_height']) && $_REQUEST[$name_prefix . 'survey_textarea_height'] != '' && $_REQUEST[$name_prefix . 'survey_textarea_height'] != 0 ) ? absint( sanitize_text_field($_REQUEST[$name_prefix . 'survey_textarea_height']) ) : 100;
+                        
+            // WP Editor height
+            $survey_wp_editor_height = (isset($_REQUEST[$name_prefix . 'survey_wp_editor_height']) && $_REQUEST[$name_prefix . 'survey_wp_editor_height'] != '' && $_REQUEST[$name_prefix . 'survey_wp_editor_height'] != 0) ? absint( sanitize_text_field($_REQUEST[$name_prefix . 'survey_wp_editor_height']) ) : 100 ;
+                        
+            // Make question required
+            $survey_make_questions_required = (isset($_REQUEST[$name_prefix . 'survey_make_questions_required']) && $_REQUEST[$name_prefix . 'survey_make_questions_required'] == 'on') ? sanitize_text_field( $_REQUEST[$name_prefix . 'survey_make_questions_required'] )  : 'off';
+                        
+            // Lazy loading for images
+            $survey_lazy_loading_for_images = (isset($_REQUEST[$name_prefix . 'survey_lazy_loading_for_images']) && $_REQUEST[$name_prefix . 'survey_lazy_loading_for_images'] == 'on') ? sanitize_text_field( $_REQUEST[$name_prefix . 'survey_lazy_loading_for_images'] )  : 'off';
+
+            // Do not store IP addresses
+            $survey_disable_user_ip = (isset($_REQUEST[$name_prefix . 'survey_disable_user_ip']) && $_REQUEST[$name_prefix . 'survey_disable_user_ip'] == 'on') ? stripslashes( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_disable_user_ip'] ) ) : '';
+
+            // Do not store User Names
+            $survey_disable_user_name = (isset($_REQUEST[$name_prefix . 'survey_disable_user_name']) && $_REQUEST[$name_prefix . 'survey_disable_user_name'] == 'on') ? stripslashes( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_disable_user_name'] ) ) : 'off';
+
+            // Do not store User Emails
+            $survey_disable_user_email = (isset($_REQUEST[$name_prefix . 'survey_disable_user_email']) && $_REQUEST[$name_prefix . 'survey_disable_user_email'] == 'on') ? stripslashes( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_disable_user_email'] ) ) : 'off';
+
+            $survey_submissions_title_length = (isset($_REQUEST[$name_prefix . 'survey_submissions_title_length']) && $_REQUEST[$name_prefix . 'survey_submissions_title_length'] != '') ? absint( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_submissions_title_length'] ) ) : 5;
+            $survey_title_length = (isset($_REQUEST[$name_prefix . 'survey_title_length']) && $_REQUEST[$name_prefix . 'survey_title_length'] != '') ? absint( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_title_length'] ) ) : 5;
+
+            $survey_categories_title_length = (isset($_REQUEST[$name_prefix . 'survey_categories_title_length']) && $_REQUEST[$name_prefix . 'survey_categories_title_length'] != '') ? absint( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_categories_title_length'] ) ) : 5;
+            $survey_popups_title_length = (isset($_REQUEST[$name_prefix . 'survey_popups_title_length']) && $_REQUEST[$name_prefix . 'survey_popups_title_length'] != '') ? absint( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_popups_title_length'] ) ) : 5;
+
+            //Animation top
+            $survey_animation_top = (isset($_REQUEST[$name_prefix . 'survey_animation_top']) && $_REQUEST[$name_prefix . 'survey_animation_top'] != '') ? absint( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_animation_top'] ) ) : 200;
+            $survey_enable_animation_top = (isset( $_REQUEST['ays_survey_enable_animation_top'] ) && $_REQUEST['ays_survey_enable_animation_top'] ) == 'on' ? 'on' : 'off';
+
+            // Disable Survey Maker menu item notification
+            $survey_disable_survey_menu_notification = ( isset( $_REQUEST[ $name_prefix . 'survey_disable_survey_menu_notification'] ) && $_REQUEST[$name_prefix . 'survey_disable_survey_menu_notification'] ) == 'on' ? 'on' : 'off';
+
+            // Disable Submissions menu item notification
+            $survey_disable_submission_menu_notification = ( isset( $_REQUEST[ $name_prefix . 'survey_disable_submission_menu_notification'] ) && $_REQUEST[$name_prefix . 'survey_disable_submission_menu_notification'] ) == 'on' ? 'on' : 'off';
+
+            // Default texts | Start
+            $wrong_shortcode_text               = (isset($_REQUEST[$name_prefix . 'survey_wrong_shortcode_text']) && $_REQUEST[$name_prefix . 'survey_wrong_shortcode_text'] != '') ? stripslashes( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_wrong_shortcode_text'] )) : 'Wrong shortcode initialized';
+            $email_validation_error_text        = (isset($_REQUEST[$name_prefix . 'survey_email_validation_error_text']) && $_REQUEST[$name_prefix . 'survey_email_validation_error_text'] != '') ? stripslashes( sanitize_text_field( $_REQUEST[$name_prefix . 'survey_email_validation_error_text'] )) : 'Must be a valid email address';
+            // Default texts | End
+
+            $default_texts = array(
+                'wrong_shortcode_text'                  => $wrong_shortcode_text,
+                'email_validation_error_text'           => $email_validation_error_text,
+            );
+            // Default texts | End
+
+            $next_button            = (isset($_REQUEST[$name_prefix .'survey_next_button']) && $_REQUEST[$name_prefix .'survey_next_button'] != '') ? stripslashes( sanitize_text_field($_REQUEST[$name_prefix .'survey_next_button']) ) : 'Next';
+            $prev_button            = (isset($_REQUEST[$name_prefix .'survey_previous_button']) && $_REQUEST[$name_prefix .'survey_previous_button'] != '') ? stripslashes( sanitize_text_field($_REQUEST[$name_prefix .'survey_previous_button']) ) : 'Prev';
+            $restart_button         = (isset($_REQUEST[$name_prefix .'survey_restart_button']) && $_REQUEST[$name_prefix .'survey_restart_button'] != '') ? stripslashes( sanitize_text_field($_REQUEST[$name_prefix .'survey_restart_button']) ) : 'Restart';
+            $clear_button           = (isset($_REQUEST[$name_prefix .'survey_clear_button']) && $_REQUEST[$name_prefix .'survey_clear_button'] != '') ? stripslashes( sanitize_text_field($_REQUEST[$name_prefix .'survey_clear_button']) ) : 'Clear selection';
+            $finish_button          = (isset($_REQUEST[$name_prefix .'survey_finish_button']) && $_REQUEST[$name_prefix .'survey_finish_button'] != '') ? stripslashes( sanitize_text_field($_REQUEST[$name_prefix .'survey_finish_button']) ) : 'Finish';
+            $exit_button            = (isset($_REQUEST[$name_prefix .'survey_exit_button']) && $_REQUEST[$name_prefix .'survey_exit_button'] != '') ? stripslashes( sanitize_text_field($_REQUEST[$name_prefix .'survey_exit_button']) ) : 'Exit';
+            $login_button           = (isset($_REQUEST[$name_prefix .'survey_login_button']) && $_REQUEST[$name_prefix .'survey_login_button'] != '') ? stripslashes( sanitize_text_field($_REQUEST[$name_prefix .'survey_login_button']) ) : 'Log in';
+
+            $buttons_texts = array(
+                'next_button'           => $next_button,
+                'prev_button'           => $prev_button,
+                'restart_button'        => $restart_button,
+                'clear_button'          => $clear_button,
+                'finish_button'         => $finish_button,
+                'exit_button'           => $exit_button,
+                'login_button'          => $login_button
+            );
 
             $options = array(
+                "survey_default_type"                           => $survey_default_type,
+                "survey_answer_default_count"                   => $survey_answer_default_count,
+                "survey_textarea_height"                        => $survey_textarea_height,
+                "survey_wp_editor_height"                       => $survey_wp_editor_height,
+                "survey_make_questions_required"                => $survey_make_questions_required,
+                "survey_lazy_loading_for_images"                => $survey_lazy_loading_for_images,
 
+                "survey_disable_user_ip"                        => $survey_disable_user_ip,
+                "survey_disable_user_name"                      => $survey_disable_user_name,
+                "survey_disable_user_email"                     => $survey_disable_user_email,
+
+                "survey_submissions_title_length"               => $survey_submissions_title_length,
+                "survey_title_length"                           => $survey_title_length,
+                "survey_categories_title_length"                => $survey_categories_title_length,
+                "survey_popups_title_length"                    => $survey_popups_title_length,
+
+                "survey_animation_top"                          => $survey_animation_top,
+                "survey_enable_animation_top"                   => $survey_enable_animation_top,
+                "survey_disable_survey_menu_notification"       => $survey_disable_survey_menu_notification,
+                "survey_disable_submission_menu_notification"   => $survey_disable_submission_menu_notification,
             );
-            
-           // $month_count = 10;
-            // $del_stat = "";
-            // $month_count = isset($data['ays_delete_results_by']) ? intval($data['ays_delete_results_by']) : null;
-            // if($month_count !== null && $month_count > 0){
-            //     $year = intval( date( 'Y', current_time('timestamp') ) );
-            //     $dt = intval( date( 'n', current_time('timestamp') ) );
-            //     $month = $dt - $month_count;
-            //     if($month < 0){
-            //         $month = 12 - $month;
-            //         if($month > 12){
-            //             $mn = $month % 12;
-            //             $mnac = ($month - $mn) / 12;
-            //             $month = 12 - ($mn);
-            //             $year -= $mnac;
-            //         }
-            //     }elseif($month == 0){        
-            //         $month = 12;
-            //         $year--;
-            //     }                
-            //     $sql = "DELETE FROM " . $wpdb->prefix . "aysquiz_reports 
-            //             WHERE YEAR(end_date) = '".$year."' 
-            //               AND MONTH(end_date) <= '".$month."'";
-            //     $res = $wpdb->query($sql);
-            //     if($res >= 0){
-            //         $del_stat = "&del_stat=ok&mcount=".$data['ays_delete_results_by'];
-            //     }
-            // }
-            
-            // $result = update_option(
-            //     'ays_quiz_integrations',
-            //     json_encode($paypal_options)
-            // );
-
-            // if($result){
-            //     $success++;
-            // }
-            // $result = $this->ays_update_setting('options', json_encode($options));
-            // if ($result) {
-            //     $success++;
-            // }
-
-            // $fields = array();
 
             $fields['user_roles'] = $roles;
             $fields['options'] = $options;
+            $fields['default_texts'] = $default_texts;
+            $fields['buttons_texts'] = $buttons_texts;
 
-            $fields = apply_filters( 'ays_sm_settings_page_integrations_saves', $fields, $data );
+            // $fields = apply_filters( 'ays_sm_settings_page_integrations_saves', $fields, $data );
+
             foreach ($fields as $key => $value) {
-                $result = $this->ays_update_setting($key, json_encode($value));
-                if($result){
+                $result = $this->ays_update_setting( $key, json_encode( $value ) );
+                if( $result ){
                     $success++;
                 }
             }
@@ -83,24 +127,14 @@ class Survey_Maker_Settings_Actions {
             $message = "saved";
             if($success > 0){
                 $tab = "";
-                if(isset($data['ays_survey_tab'])){
-                    $tab = "&ays_survey_tab=".$data['ays_survey_tab'];
+                if( isset( $_REQUEST['ays_survey_tab'] ) ){
+                    $tab = "&ays_survey_tab=".sanitize_text_field($_REQUEST['ays_survey_tab']);
                 }
-                $url = admin_url('admin.php') . "?page=survey-maker-settings" . $tab . '&status=' . $message . $del_stat;
-//                var_dump($url);
+                $url = admin_url('admin.php') . "?page=survey-maker-settings" . $tab . '&status=' . $message;
                 wp_redirect( $url );
             }
         }
         
-    }
-
-    public function get_data(){
-        $data = get_option( "ays_quiz_integrations" );
-        if($data == null || $data == ''){
-            return array();
-        }else{
-            return json_decode( get_option( "ays_quiz_integrations" ), true );
-        }
     }
 
     public function get_db_data(){
@@ -119,7 +153,7 @@ class Survey_Maker_Settings_Actions {
         global $wpdb;
         $settings_table = $wpdb->prefix . "ayssurvey_settings";
         foreach($metas as $meta_key){
-            $sql = "SELECT COUNT(*) FROM ".$settings_table." WHERE meta_key = '".$meta_key."'";
+            $sql = "SELECT COUNT(*) FROM ".$settings_table." WHERE meta_key = '". esc_sql( $meta_key ) ."'";
             $result = $wpdb->get_var($sql);
             if(intval($result) == 0){
                 $this->ays_add_setting($meta_key, "", "", "");
@@ -138,16 +172,6 @@ class Survey_Maker_Settings_Actions {
             $this->ays_add_setting("user_roles", $roles, "", "");
         }
         return false;
-    }
-        
-    public function get_reports_titles(){
-        global $wpdb;
-
-        $sql = "SELECT {$wpdb->prefix}aysquiz_quizes.id,{$wpdb->prefix}aysquiz_quizes.title FROM {$wpdb->prefix}aysquiz_quizes";
-
-        $result = $wpdb->get_results($sql, 'ARRAY_A');
-
-        return $result;
     }
     
     public function ays_get_setting($meta_key){
@@ -218,51 +242,54 @@ class Survey_Maker_Settings_Actions {
         );
     }
 
-    public function get_empty_duration_rows_count(){
-        global $wpdb;
-        $sql = "SELECT COUNT(*) AS c
-                FROM {$wpdb->prefix}aysquiz_reports
-                WHERE (duration = '' OR duration IS NULL)";
-        $result = $wpdb->get_var($sql);
-        return intval($result);
-    }
-
-    public function update_duration_data(){
-        global $wpdb;
-        $sql = "UPDATE `{$wpdb->prefix}ayssurvey_reports`
-                SET `duration`= TIMESTAMPDIFF(SECOND, start_date, end_date)";
-        $result = $wpdb->query($sql);
-        if($result){
-            $tab = "&ays_survey_tab=tab3";
-            $message = "duration_updated";
-            $url = admin_url('admin.php') . "?page=survey-maker-settings" . $tab . '&status=' . $message;
-            wp_redirect( $url );
-            exit;
-        }
-    }
-
     public function survey_settings_notices($status){
 
         if ( empty( $status ) )
             return;
 
         if ( 'saved' == $status )
-            $updated_message = esc_html( __( 'Changes saved.', $this->plugin_name ) );
+            $updated_message =  __( 'Changes saved.', "survey-maker" );
         elseif ( 'updated' == $status )
-            $updated_message = esc_html( __( 'Quiz attribute .', $this->plugin_name ) );
+            $updated_message =  __( 'Quiz attribute .', "survey-maker" );
         elseif ( 'deleted' == $status )
-            $updated_message = esc_html( __( 'Quiz attribute deleted.', $this->plugin_name ) );
+            $updated_message =  __( 'Quiz attribute deleted.', "survey-maker" );
         elseif ( 'duration_updated' == $status )
-            $updated_message = esc_html( __( 'Duration old data is successfully updated.', $this->plugin_name ) );
+            $updated_message =  __( 'Duration old data is successfully updated.', "survey-maker" );
 
         if ( empty( $updated_message ) )
             return;
 
         ?>
         <div class="notice notice-success is-dismissible">
-            <p> <?php echo $updated_message; ?> </p>
+            <p> <?php echo esc_html($updated_message); ?> </p>
         </div>
         <?php
+    }
+
+    public function message_variables_section($message_variables, $with_flags = true){
+        if( isset($message_variables) && !empty($message_variables) ){
+            $content = array();
+            foreach($message_variables as $message_variable_box_key => $message_variable_box_value){
+                $content[] = '<fieldset>';
+                    $content[] = '<legend>
+                                    <h5>'.__( ucwords(str_replace('_', ' ', $message_variable_box_key)) ,"survey-maker").'</h5>
+                                  </legend>';
+                foreach($message_variable_box_value as $message_variable => $description){
+                    $message_variable_input = $with_flags ? '%%' . $message_variable . '%%' : $message_variable;
+                    $content[] = '<p class="vmessage">';
+                        $content[] = '<strong>
+                                        <input type="text" onClick="this.setSelectionRange(0, this.value.length)" readonly value="'.esc_attr($message_variable_input).'"/>
+                                    </strong>';
+                        $content[] = '<span> - </span>';
+                        $content[] = '<span style="font-size:18px;">
+                                        '. $description .'
+                                    </span>';
+                    $content[] = '</p>';
+                }
+                $content[] = '</fieldset>';
+            }
+            return implode('' , $content);
+        }
     }
     
 }

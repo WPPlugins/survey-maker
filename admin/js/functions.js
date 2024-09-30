@@ -67,11 +67,74 @@
             multiple: false
         }).on('select', function () {
             var attachment = aysUploader.state().get('selection').first().toJSON();
-            var wrap = element.parents('.ays-image-wrap');
-            wrap.find('.ays-image-container img').attr('src', attachment.url);
-            wrap.find('input.ays-image-path').val(attachment.url);
-            wrap.find('.ays-image-container').fadeIn();
-            wrap.find('a.ays-add-image').hide();
+            var answerImgCont = element.parents('.ays-survey-image-container').find('.ays-survey-image-body');
+            var img = answerImgCont.find('img.ays-survey-img');
+            var hiddenInp = answerImgCont.find('input.ays-survey-img-src');
+
+            element.text( SurveyMakerAdmin.editImage );
+            img.attr('src', attachment.url);
+            hiddenInp.val(attachment.url);
+            answerImgCont.show();
+            img.removeClass('fade');
+            jQuery(document).find(".ays-survey-logo-url-box").removeClass("display_none_not_important");
+            var checkImgUrl = jQuery(document).find("#ays_survey_logo_enable_image_url").prop("checked");
+            element.parents('.ays-survey-image-container').parent().find('.ays-survey-logo-open').show();
+            if(checkImgUrl){
+                element.parents('.ays-survey-image-container').parent().find('.ays-survey-logo-open-close').show();
+            }
+        }).open();
+        return false;
+    }
+
+    function openMediaUploaderForCoverImage(e, element) {
+        e.preventDefault();
+        var aysUploader = wp.media({
+            title: 'Upload',
+            button: {
+                text: 'Upload'
+            },
+            library: {
+                type: 'image'
+            },
+            multiple: false
+        }).on('select', function () {
+            var attachment = aysUploader.state().get('selection').first().toJSON();
+            var answerImgCont = element.parents('.ays-survey-image-container').find('.ays-survey-image-body');
+            var thisParent = element.parents(".ays_survey_cover_image_main");
+            thisParent.find('.ays-survey-cover-image-options').css("display" , "flex");
+            thisParent.find('.ays-survey-cover-image-options-hr').fadeIn(500);
+            var img = answerImgCont.find('img.ays-survey-cover-img');
+            var hiddenInp = answerImgCont.find('input.ays-survey-cover-img-src');
+
+            element.text( SurveyMakerAdmin.editImage );
+            img.attr('src', attachment.url);
+            hiddenInp.val(attachment.url);
+            answerImgCont.show();
+            img.removeClass('fade');
+
+        }).open();
+        return false;
+    }
+
+
+    function openMediaUploaderForGifLoader(e, element) {
+        e.preventDefault();
+        var aysUploader = wp.media({
+            title: 'Upload',
+            button: {
+                text: 'Upload'
+            },
+            library: {
+                type: 'image'
+            },
+            multiple: false
+        }).on('select', function () {
+            var attachment = aysUploader.state().get('selection').first().toJSON();
+            var wrap = element.parents('.ays-survey-image-wrap');
+            wrap.find('.ays-survey-image-container img.ays_survey_img_loader_custom_gif').attr('src', attachment.url);
+            wrap.find('input.ays-survey-image-path').val(attachment.url);
+            wrap.find('.ays-survey-image-container').fadeIn();
+            wrap.find('button.add_survey_loader_custom_gif').hide();
         }).open();
         return false;
     }
@@ -426,15 +489,148 @@
 
     function selectElementContents(el) {
         if (window.getSelection && document.createRange) {
-            var sel = window.getSelection();
-            var range = document.createRange();
-            range.selectNodeContents(el);
-            sel.removeAllRanges();
-            sel.addRange(range);
+            // var sel = window.getSelection();
+            // var range = document.createRange();
+            // range.selectNodeContents(el);
+            // sel.removeAllRanges();
+            // sel.addRange(range);
+
+            // var _this = jQuery(document).find('strong.ays-survey-shortcode-box');
+            var _this = jQuery(document).find( el );
+
+            var text      = el.textContent;
+            var textField = document.createElement('textarea');
+
+            textField.innerText = text;
+            document.body.appendChild(textField);
+            textField.select();
+            document.execCommand('copy');
+            textField.remove();
+
+            var selection = window.getSelection();
+            selection.setBaseAndExtent(el,0,el,1);
+
+            _this.attr( "data-original-title", SurveyMakerAdmin.copied );
+            _this.attr( "title", SurveyMakerAdmin.copied );
+
+            _this.tooltip("show");
+
         } else if (document.selection && document.body.createTextRange) {
             var textRange = document.body.createTextRange();
             textRange.moveToElementText(el);
             textRange.select();
         }
+    }
+
+    function selectElementContentsCopy(element) {
+        var _this = element;
+        var text  = _this.attr("data-clipboard-text");
+        var newElement = jQuery('<textarea>').appendTo('body').val(text).select();
+        document.execCommand('copy');
+        newElement.remove();
+        _this.attr( "data-original-title", SurveyMakerAdmin.copied );
+        _this.attr( "title", SurveyMakerAdmin.copied );
+        _this.tooltip("show");
+    }
+
+    function nl2br (str, is_xhtml) {
+        if (typeof str === 'undefined' || str === null) {
+            return '';
+        }
+        var breakTag = (is_xhtml || typeof is_xhtml === 'undefined') ? '<br />' : '<br>';
+        return (str + '').replace(/([^>\r\n]?)(\r\n|\n\r|\r|\n)/g, '$1' + breakTag + '$2');
+    }
+
+    function getEachSubmission(e){
+        
+        var innerInput = jQuery(this).parents(".ays_survey_results").find(".ays_survey_result");
+        var innerInputVal = innerInput.val();
+        var submissionIdStr = jQuery("#questions").find('.ays_submissions_id_str').val();
+        var submissionIdArr = submissionIdStr.split(",");
+        var newSubmissionArr = [];
+
+        for(var i = 0; i < submissionIdArr.length; i++ ){
+            newSubmissionArr[i+1] = submissionIdArr[i];
+        }
+
+        var forInput = newSubmissionArr.indexOf(innerInputVal);
+        changeTabTo("questions");
+        jQuery(document).find('.ays_number_of_result').val(forInput);
+
+        setTimeout(function(){
+            jQuery(document).find('.ays_number_of_result').trigger('change');
+        }, 500);
+
+        jQuery(document.body).goTo();
+        
+    }
+
+    function changeTabTo(href){
+        var newHref = "#"+href;
+        jQuery(document).find('.nav-tab-wrapper a.nav-tab').each(function () {
+            if (jQuery(this).hasClass('nav-tab-active')) {
+                jQuery(this).removeClass('nav-tab-active');
+            }
+        });
+        jQuery(document).find('a[href='+newHref+']').addClass('nav-tab-active');
+        
+        jQuery(document).find('.ays-survey-tab-content').each(function () {
+            jQuery(this).css('display', 'none');
+        });
+
+        jQuery('.ays-survey-tab-content' + newHref).css('display', 'block');
+    }
+    
+    /**
+     * @return {string}
+     */
+    function aysEscapeHtml(text) {
+        var map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+        return text.replace(/[&<>\"']/g, function(m) { return map[m]; });
+    }
+
+    function makeAllQuestionsRequired(button, inSection){
+        var getButtonDataFlag = button.attr("data-flag");
+        var setButtonDataFlag = false;
+        var thisCheckbox =  button.find(".make-questions-required-checkbox");
+        var requiredInputs = jQuery(document).find("#tab1 .ays-survey-input-required-question.ays-switch-checkbox");
+        if(inSection){            
+            thisCheckbox = button.parent().find(".make-questions-required-checkbox");
+            requiredInputs = button.parents('.ays-survey-section-box').find(".ays-survey-input-required-question.ays-switch-checkbox");
+        }
+
+        if(getButtonDataFlag == "off"){
+            setButtonDataFlag = false;
+            button.attr("data-flag" , "on");
+            button.find("img.ays-survey-required-section-img").show();
+        }
+        else{
+            setButtonDataFlag = true;
+            button.attr("data-flag" , "off");            
+            button.find("img.ays-survey-required-section-img").hide();
+        }
+        thisCheckbox.prop("checked", !setButtonDataFlag);
+        
+        if(thisCheckbox.prop("checked")){
+            requiredInputs.prop("checked" , true);
+        }
+        else{
+            requiredInputs.prop("checked" , false);
+        }
+
+    }
+
+    function aysSurveystripHTML( dirtyString ) {
+        var container = document.createElement('div');
+        var text = document.createTextNode(dirtyString);
+        container.appendChild(text);
+
+        return container.innerHTML; // innerHTML will be a xss safe string
     }
 //})(jQuery);
