@@ -20,7 +20,6 @@
 .ays_fa_question::before {
     content: "\f128";
 }
-
 .ays_fa_th_list::before {
     content: "\f00b";
 }
@@ -39,12 +38,6 @@
 .ays_fa_check_square_o::before {
     content: "\f046";
 }
-.fa_star::before {
-    content: "\f005";
- }
-.fa_star_o::before {
-    content: "\f006";
- }
 .ays_fa_address_book_o::before {
     content: "\f2ba";
 }
@@ -133,6 +126,10 @@
     content: "\f082";
     font-weight: 400;
 }
+.ays_fa_twitter_square:before {
+    content: "\f081";
+    font-weight: 400;
+}
 .ays_fa_bars:before {
     content: "\f0c9";
     font-weight: 400;
@@ -197,84 +194,3 @@
     content: "\f096";
     font-weight: 400;
 }
-
-.ays_fa_code::before{
-    content: "\f121";
-    font-weight: 400;
-}
-.ays_fa_spinner::before{
-    content: "\f110";
-    font-weight: 400;
-}
-.ays_fa_youtube_play::before{
-    content: "\f16a";
-    font-weight: 400;
-}
-.ays_fa_wordpress::before{
-    content: "\f19a";
-    font-weight: 400;
-}
-
-
-.ays_fa_arrow_left::before {
-    content: "\f060";
-    font-weight: 900;
-}
-.ays_fa_arrow_right::before {
-    content: "\f061";
-    font-weight: 900;
-}
-.ays_fa_long_arrow_left::before {
-    content: "\f177";
-    font-weight: 400;
-}
-.ays_fa_long_arrow_right::before {
-    content: "\f178";
-    font-weight: 400;
-}
-.ays_fa_arrow_circle_o_left::before {
-    content: "\f190";
-    font-weight: 400;
-}
-.ays_fa_arrow_circle_o_right::before {
-    content: "\f18e";
-    font-weight: 400;
-}
-.ays_fa_arrow_circle_left::before {
-    content: "\f0a8";
-    font-weight: 400;
-}
-.ays_fa_arrow_circle_right::before {
-    content: "\f0a9";
-    font-weight: 400;
-}
-
-.ays_fa_arrow_down::before {
-    content: "\f078";
-    font-weight: 400;
-}
-
-.ays_fa_vk:before {    
-    content: "\f189";
-    font-weight: 400;
-}
-
-.ays_fa_users::before {
-    content: "\f0c0";
-    font-weight: 400;
-}
-
-.ays_fa_file_text::before {
-    content: "\f15c";
-    font-weight: 400;
-}
-
-.ays_fa_link::before {
-    content: "\f0c1";
-}
-
-.ays_fa_lock::before {
-    content: "\f023";
-}
-
-

@@ -3,10 +3,8 @@
 
     $(document).on('click', '[data-slug="survey-maker"] .deactivate a', function () {
         swal({
-            html:"<h2>Do you want to upgrade to Pro version or permanently delete the plugin?</h2><ul><li>Upgrade: Your data will be saved for upgrade.</li><li>Deactivate: Your data will be deleted completely.</li></ul>",
-            footer: '<a href="javascript:void(0);" class="ays-survey-temporary-deactivation">Temporary deactivation</a>',
+            html:"<h2>Do you want to upgrade to Pro version or permanently delete the plugin?</h2><ul><li>Upgrade: Your data will be saved for upgrade.</li><li>Uninstall: Your data will be deleted completely.</li></ul>",
             type: 'question',
-            showCloseButton: true,
             showCancelButton: true,
             allowOutsideClick: false,
             allowEscapeKey: false,
@@ -14,22 +12,15 @@
             confirmButtonColor: '#3085d6',
             cancelButtonColor: '#d33',
             confirmButtonText: 'Upgrade',
-            cancelButtonText: 'Deactivate',
-            confirmButtonClass: "ays-survey-upgrade-button",            
-            cancelButtonClass: "ays-survey-cancel-button",
-            customClass: "ays-survey-deactivate-popup",
+            cancelButtonText: 'Deactivate'
         }).then(function(result) {
-            
-            if( result.dismiss && result.dismiss == 'close' ){
-                return false;
-            }
-
             var upgrade_plugin = false;
             if (result.value) upgrade_plugin = true;
             var data = {
                 action: 'deactivate_plugin_option_sm', 
                 upgrade_plugin: upgrade_plugin
             };
+            
             $.ajax({
                 url: SurveyMakerAdmin.ajaxUrl,
                 method: 'post',
@@ -41,12 +32,5 @@
             });
         });
         return false;
-    });
-
-    $(document).on('click', '.ays-survey-temporary-deactivation', function (e) {
-        e.preventDefault();
-
-        $(document).find('.ays-survey-upgrade-button').trigger('click');
-
     });
 })(jQuery);

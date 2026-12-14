@@ -112,9 +112,6 @@ class Survey_Maker_Admin {
 	 */
     private $capability;
 
-    private $popup_surveys_obj;
-    private $requests_obj;
-
 	/**
 	 * Initialize the class and set its properties.
 	 *
@@ -159,34 +156,22 @@ class Survey_Maker_Admin {
 
         if (false === strpos($hook_suffix, $this->plugin_name))
             return;
-            
-        // You need styling for the datepicker. For simplicity I've linked to the jQuery UI CSS on a CDN.
-        // wp_register_style( 'jquery-ui', 'https://code.jquery.com/ui/1.12.1/themes/smoothness/jquery-ui.css' );
-        // wp_enqueue_style( 'jquery-ui' );
 
         wp_enqueue_style('wp-color-picker');
         wp_enqueue_style( $this->plugin_name . '-banner.css', plugin_dir_url(__FILE__) . 'css/banner.css', array(), $this->version, 'all');
-        // wp_enqueue_style( $this->plugin_name . '-banner-black-friday.css', plugin_dir_url(__FILE__) . 'css/survey-maker-banner-black-friday-2024.css', array(), $this->version, 'all');
-        wp_enqueue_style( $this->plugin_name . '-banner-black-friday.css', plugin_dir_url(__FILE__) . 'css/survey-maker-banner.css', array(), $this->version, 'all');
-        // wp_enqueue_style( $this->plugin_name . '-banner-christmas.css', plugin_dir_url(__FILE__) . 'css/survey-maker-banner-christmas-2024.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-animate.css', plugin_dir_url(__FILE__) . 'css/animate.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-animations.css', plugin_dir_url(__FILE__) . 'css/animations.css', array(), $this->version, 'all');
-        // wp_enqueue_style( $this->plugin_name . '-font-awesome', '//cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css', array(), $this->version, 'all');
-        
-        wp_enqueue_style($this->plugin_name . '-font-awesome', SURVEY_MAKER_PUBLIC_URL . '/css/survey-maker-font-awesome.min.css', array(), $this->version, 'all');
+        wp_enqueue_style( $this->plugin_name . '-font-awesome', '//cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-font-awesome-icons', plugin_dir_url(__FILE__) . 'css/ays-font-awesome.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-select2', SURVEY_MAKER_PUBLIC_URL .  '/css/survey-maker-select2.min.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-transition', SURVEY_MAKER_PUBLIC_URL .  '/css/transition.min.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-dropdown', SURVEY_MAKER_PUBLIC_URL .  '/css/dropdown.min.css', array(), $this->version, 'all');
-        wp_enqueue_style( $this->plugin_name . '-popup', plugin_dir_url(__FILE__) . 'css/popup.min.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-bootstrap', plugin_dir_url(__FILE__) . 'css/bootstrap.min.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-data-bootstrap', plugin_dir_url(__FILE__) . 'css/dataTables.bootstrap4.min.css', array(), $this->version, 'all');
         wp_enqueue_style( $this->plugin_name . '-datetimepicker', plugin_dir_url(__FILE__) . 'css/jquery-ui-timepicker-addon.css', array(), $this->version, 'all');
 
         wp_enqueue_style( $this->plugin_name . "-general", plugin_dir_url( __FILE__ ) . 'css/survey-maker-general.css', array(), time(), 'all' );
 		wp_enqueue_style( $this->plugin_name, plugin_dir_url( __FILE__ ) . 'css/survey-maker-admin.css', array(), time(), 'all' );
-		wp_enqueue_style( $this->plugin_name . "-dashboard", plugin_dir_url( __FILE__ ) . 'css/survey-maker-admin-dashboard.css', array(), time(), 'all' );
-		wp_enqueue_style( $this->plugin_name . "-pro-features", plugin_dir_url( __FILE__ ) . 'css/survey-maker-pro-features.css', array(), time(), 'all' );
         wp_enqueue_style( $this->plugin_name . "-loaders", plugin_dir_url(__FILE__) . 'css/loaders.css', array(), $this->version, 'all');
 
 	}
@@ -197,16 +182,6 @@ class Survey_Maker_Admin {
 	 * @since    1.0.0
 	 */
 	public function enqueue_scripts( $hook_suffix ) {
-        global $wp_version;
-
-        $version1 = $wp_version;
-        $operator = '>=';
-        $version2 = '5.5';
-        $versionCompare = $this->aysSurveyMakerVersionCompare($version1, $operator, $version2);
-
-        if ($versionCompare) {
-            wp_enqueue_script( $this->plugin_name.'-wp-load-scripts', plugin_dir_url(__FILE__) . 'js/survey-maker-wp-load-scripts.js', array(), $this->version, true);
-        }
 
         if (false !== strpos($hook_suffix, "plugins.php")){
             wp_enqueue_script( $this->plugin_name . '-sweetalert-js', SURVEY_MAKER_PUBLIC_URL . '/js/survey-maker-sweetalert2.all.min.js', array('jquery'), $this->version, true );
@@ -219,7 +194,6 @@ class Survey_Maker_Admin {
         if (false === strpos($hook_suffix, $this->plugin_name))
             return;
 
-        $survey_banner_date = $this->ays_survey_update_banner_time();
         wp_enqueue_script( 'jquery' );
         wp_enqueue_script( 'jquery-effects-core' );
         wp_enqueue_script( 'jquery-ui-sortable' );
@@ -227,12 +201,12 @@ class Survey_Maker_Admin {
         wp_enqueue_media();
         wp_enqueue_script( $this->plugin_name . '-color-picker-alpha', plugin_dir_url(__FILE__) . 'js/wp-color-picker-alpha.min.js', array( 'wp-color-picker' ), $this->version, true );
         $color_picker_strings = array(
-            'clear'            => __( 'Clear', "survey-maker" ),
-            'clearAriaLabel'   => __( 'Clear color', "survey-maker" ),
-            'defaultString'    => __( 'Default', "survey-maker" ),
-            'defaultAriaLabel' => __( 'Select default color', "survey-maker" ),
-            'pick'             => __( 'Select Color', "survey-maker" ),
-            'defaultLabel'     => __( 'Color value', "survey-maker" ),
+            'clear'            => __( 'Clear', $this->plugin_name ),
+            'clearAriaLabel'   => __( 'Clear color', $this->plugin_name ),
+            'defaultString'    => __( 'Default', $this->plugin_name ),
+            'defaultAriaLabel' => __( 'Select default color', $this->plugin_name ),
+            'pick'             => __( 'Select Color', $this->plugin_name ),
+            'defaultLabel'     => __( 'Color value', $this->plugin_name ),
         );
         wp_localize_script( $this->plugin_name . '-color-picker-alpha', 'wpColorPickerL10n', $color_picker_strings );
 
@@ -264,8 +238,9 @@ class Survey_Maker_Admin {
             wp_enqueue_script( $this->plugin_name . '-charts-google', plugin_dir_url(__FILE__) . 'js/google-chart.js', array('jquery'), $this->version, true);
             wp_enqueue_script( $this->plugin_name . '-charts', plugin_dir_url(__FILE__) . 'js/partials/survey-maker-admin-submissions-charts.js', array('jquery'), $this->version, true);
         }
-
         /* 
+
+		/* 
         ================================================
            Quiz admin dashboard scripts (and for AJAX)
         ================================================
@@ -275,89 +250,19 @@ class Survey_Maker_Admin {
         wp_enqueue_script( $this->plugin_name . '-ajax', plugin_dir_url(__FILE__) . 'js/survey-maker-admin-ajax.js', array('jquery'), $this->version, true);
 		wp_enqueue_script( $this->plugin_name, plugin_dir_url( __FILE__ ) . 'js/survey-maker-admin.js', array( 'jquery' ), $this->version, true );
         wp_localize_script( $this->plugin_name, 'SurveyMakerAdmin', array( 
-            'surveyBannerDate'    => $survey_banner_date,
-        	'ajaxUrl' => admin_url( 'admin-ajax.php' ),            
-            'nonce' => wp_create_nonce( 'ajax-nonce' ),
-            'inputAnswerText'                    => __( 'Your answer', "survey-maker" ),
-            // 'shortAnswerText'                   => __( 'Short answer text', "survey-maker" ),
-            // 'numberAnswerText'                  => __( 'Number answer text', "survey-maker" ),
-            'emailField'                        => __( 'Your email', "survey-maker" ),
-            'nameField'                         => __( 'Your name', "survey-maker" ),
-            'selectUserRoles'                   => __( 'Select user roles', "survey-maker" ),
-            'phoneAnswerText'                   => __( 'Phone', "survey-maker" ),
-            'addQuestion'                       => __( 'Add question', "survey-maker" ),
-            'addSection'                        => __( 'Add section', "survey-maker" ),
-            'duplicate'                         => __( 'Duplicate', "survey-maker" ),
-            'delete'                            => __( 'Delete', "survey-maker" ),
-            'addImage'                          => __( 'Add Image', "survey-maker" ),
-            'editImage'                         => __( 'Edit Image', "survey-maker" ),
-            'removeImage'                       => __( 'Remove Image', "survey-maker" ),
-            'collapseSectionQuestions'          => __( 'Collapse section questions', "survey-maker" ),
-            'expandSectionQuestions'            => __( 'Expand section questions', "survey-maker" ),
-            'selectQuestionDefaultType'         => __( 'Select question default type', "survey-maker" ),
-            'chooseAnswer'                      => __( 'Choose answer', "survey-maker" ),
-            'yes'                               => __( 'Yes', "survey-maker" ),
-            'cancel'                            => __( 'Cancel', "survey-maker" ),
-            'questionDeleteConfirmation'        => __( 'Are you sure you want to delete this question?', "survey-maker" ),
-            'sectionDeleteConfirmation'         => __( 'Are you sure you want to delete this section?', "survey-maker" ),
-            'loadResource'                      => __( "Can't load resource.", "survey-maker" ),
-            'somethingWentWrong'                => __( "Maybe something went wrong.", "survey-maker" ),
-            'dataDeleted'                       => __( "Maybe the data has been deleted.", "survey-maker" ),
-            'minimumCountOfQuestions'           => __( 'Sorry minimum count of questions should be 1', "survey-maker" ),
-            'enableMaxSelectionCount'           => __( 'Enable selection count', "survey-maker" ),
-            'enableSelectionCount'              => __( 'Enable selection count', "survey-maker" ),
-            'disableSelectionCount'             => __( 'Disable selection count', "survey-maker" ),
-            'enableMaxSelectionCount'           => __( 'Enable selection count', "survey-maker" ),
-            'disableMaxSelectionCount'          => __( 'Disable max selection count', "survey-maker" ),
-            'enableWordLimitation'              => __( 'Enable word limitation', "survey-maker" ),
-            'disableWordLimitation'             => __( 'Disable word limitation', "survey-maker" ),
-            'enableNumberLimitation'            => __( 'Enable limitation', "survey-maker" ),
-            'disableNumberLimitation'           => __( 'Disable limitation', "survey-maker" ),
-            'successfullySent'                  => __( 'Successfully sent', "survey-maker" ),
-            'failed'                            => __( 'Failed', "survey-maker" ),
-            'selectPage'                        => __( 'Select page', "survey-maker" ),
-            'selectPostType'                    => __( 'Select post type', "survey-maker" ),
-            'copied'                            => __( 'Copied!', "survey-maker"),
-            'clickForCopy'                      => __( 'Click for copy', "survey-maker"),
-            'moveToSection'                     => __( 'Move to section', "survey-maker"),
-            'confirmMessageTemplate'            => __( 'If you choose one of these templates, your questions will be deleted.', "survey-maker"),
-            'icons' => array(
-                'radioButtonUnchecked'  => SURVEY_MAKER_ADMIN_URL . '/images/icons/radio-button-unchecked.svg',
-                'checkboxUnchecked'     => SURVEY_MAKER_ADMIN_URL . '/images/icons/checkbox-unchecked.svg',
-            ),
-            'nextSurveyPage'                    => __( 'Are you sure you want to go to the next survey page?', "survey-maker"),
-            'prevSurveyPage'                    => __( 'Are you sure you want to go to the previous question page?', "survey-maker"),
-            'addQuestionImageCaption'           => __( 'Add a caption', "survey-maker"),
-            'closeQuestionImageCaption'         => __( 'Close caption', "survey-maker"),
-            'deleteElementFromListTable'        => __( 'Are you sure you want to delete?', "survey-maker"),
-            'maxInputVarsWarningMessage'        => __( 'Note: The survey has reached the limit of %t inputs out of a maximum of %f. To save changes, please contact your hosting provider to increase the max_input_vars limit.', "survey-maker"),
-            'rating'                            => __( 'Rating', "survey-maker"),
-            'stars_count'                       => __( 'Stars count', "survey-maker"),
+        	'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+            'longAnswerText'     => __( 'Long answer text', $this->plugin_name ),
+            'shortAnswerText'    => __( 'Short answer text', $this->plugin_name ),
+            'numberAnswerText'   => __( 'Number answer text', $this->plugin_name ),
+            'emailField'         => __( 'Email field', $this->plugin_name ),
+            'nameField'          => __( 'Name field', $this->plugin_name ),
+            'selectUserRoles'    => __( 'Select user roles', $this->plugin_name ),
+            'addQuestion'        => __( 'Add question', $this->plugin_name ),
+            'addSection'         => __( 'Add section', $this->plugin_name ),
+            'duplicate'          => __( 'Duplicate', $this->plugin_name ),
+            'delete'             => __( 'Delete', $this->plugin_name ),
         ) );
-        wp_localize_script($this->plugin_name . '-ajax', 'survey_maker_ajax', array(
-            "emptyEmailError"   => __( 'Email field is empty', "survey-maker"),
-            "invalidEmailError" => __( 'Invalid Email address', "survey-maker"),
-            "emptyWebsiteError"   => __( 'Website field is empty', "survey-maker"),
-            "invalidWebsiteError" => __( 'Invalid website address', "survey-maker"),
-            "thankYouMessage"     => __( 'Your request was successfully submitted. We will get in touch with you until November 10. Thank you!', "survey-maker"),
-        ));
 
-    }
-
-    /**
-     * De-register JavaScript files for the admin area.
-     *
-     * @since    1.0.0
-     */
-    public function disable_scripts($hook_suffix) {
-        if (false !== strpos($hook_suffix, $this->plugin_name)) {
-            if (is_plugin_active('ai-engine/ai-engine.php')) {
-                wp_deregister_script('mwai');
-                wp_deregister_script('mwai-vendor');
-                wp_dequeue_script('mwai');
-                wp_dequeue_script('mwai-vendor');
-            }
-        }
     }
     
     public function codemirror_enqueue_scripts($hook) {
@@ -379,22 +284,6 @@ class Survey_Maker_Admin {
         }
     }
 
-    public function aysSurveyMakerVersionCompare($version1, $operator, $version2) {
-   
-        $_fv = intval ( trim ( str_replace ( '.', '', $version1 ) ) );
-        $_sv = intval ( trim ( str_replace ( '.', '', $version2 ) ) );
-       
-        if (strlen ( $_fv ) > strlen ( $_sv )) {
-            $_sv = str_pad ( $_sv, strlen ( $_fv ), 0 );
-        }
-       
-        if (strlen ( $_fv ) < strlen ( $_sv )) {
-            $_fv = str_pad ( $_fv, strlen ( $_sv ), 0 );
-        }
-       
-        return version_compare ( ( string ) $_fv, ( string ) $_sv, $operator );
-    }
-
     /**
      * Register the administration menu for this plugin into the WordPress Dashboard menu.
      *
@@ -410,118 +299,59 @@ class Survey_Maker_Admin {
          *        Administration Menus: http://codex.wordpress.org/Administration_Menus
          *
          */
-
-        $setting_actions = new Survey_Maker_Settings_Actions($this->plugin_name);
-        $options = ($setting_actions->ays_get_setting('options') === false) ? array() : json_decode( stripcslashes( $setting_actions->ays_get_setting('options') ), true);
-
-        // Disable Survey Maker menu item notification
-        $options['survey_disable_survey_menu_notification'] = isset($options['survey_disable_survey_menu_notification']) ? esc_attr( $options['survey_disable_survey_menu_notification'] ) : 'off';
-        $survey_disable_survey_menu_notification = (isset($options['survey_disable_survey_menu_notification']) && esc_attr( $options['survey_disable_survey_menu_notification'] ) == "on") ? true : false;
-
-        if( $survey_disable_survey_menu_notification ){
-            $menu_item = 'Survey Maker';
-        } else {
-            global $wpdb;
-            // $sql = "SELECT COUNT(*) FROM " . esc_sql( $wpdb->prefix . SURVEY_MAKER_DB_PREFIX ) . "submissions WHERE `read` = 0 OR `read` = 2 ";
-            $sql = $wpdb->prepare("
-                SELECT COUNT(*)
-                FROM " . esc_sql($wpdb->prefix . SURVEY_MAKER_DB_PREFIX) . "submissions AS s
-                INNER JOIN " . esc_sql($wpdb->prefix . SURVEY_MAKER_DB_PREFIX) . "surveys AS surv
-                ON s.survey_id = surv.id
-                WHERE (s.read = 0 OR s.read = 2)
-                AND surv.status != %s
-            ", 'trashed');
-            $unread_results_count = intval( $wpdb->get_var( $sql ) );
-            $menu_item = ($unread_results_count == 0) ? 'Survey Maker' : 'Survey Maker' . '<span class="ays-survey-menu-badge ays-survey-results-bage">' . $unread_results_count . '</span>';
-        }
+        global $wpdb;
+        $sql = "SELECT COUNT(*) FROM " . esc_sql( $wpdb->prefix . SURVEY_MAKER_DB_PREFIX ) . "submissions WHERE `read` = 0 ";
+        $unread_results_count = intval( $wpdb->get_var( $sql ) );
+        $menu_item = ($unread_results_count == 0) ? 'Survey Maker' : 'Survey Maker' . '<span class="ays-survey-menu-badge ays-survey-results-bage">' . $unread_results_count . '</span>';
         
         $this->capability = $this->survey_maker_capabilities();
         $capability = $this->capability;
                 
-        $hook_survey_maker =add_menu_page(
+        add_menu_page(
             'Survey Maker', 
-            $menu_item,
+            $menu_item, 
             $this->capability,
             $this->plugin_name,
             array($this, 'display_plugin_surveys_page'), 
-            SURVEY_MAKER_ADMIN_URL . '/images/icons/survey-make-menu-logo.svg',
-            '6.21'
+            'dashicons-analytics',//AYS_QUIZ_ADMIN_URL . '/images/icons/icon-128x128.png', 
+            6
         );
-        add_action( "load-$hook_survey_maker", array( $this, 'add_tabs' ));
+
     }
 
     public function add_plugin_surveys_submenu(){
         $hook_survey_maker = add_submenu_page(
             $this->plugin_name,
-            __('Surveys', "survey-maker"),
-            __('Surveys', "survey-maker"),
+            __('Surveys', $this->plugin_name),
+            __('Surveys', $this->plugin_name),
             $this->capability,
             $this->plugin_name,
             array($this, 'display_plugin_surveys_page')
         );
 
         add_action("load-$hook_survey_maker", array($this, 'screen_option_surveys'));
-        add_action("load-$hook_survey_maker", array($this, 'add_tabs'));
-    }
-
-    public function add_plugin_export_import_submenu(){
-        $hook_exp_imp = add_submenu_page(
-            $this->plugin_name,
-            __('Export / Import', "survey-maker"),
-            __('Export / Import', "survey-maker"),
-            $this->capability,
-            $this->plugin_name . '-export-import',
-            array($this, 'display_plugin_export_import_page')
-        );
-
-        // add_action("load-$hook_exp_imp", array($this, 'screen_option_questions'));        
-        add_action("load-$hook_exp_imp", array($this, 'add_tabs'));
     }
 
     public function add_plugin_survey_categories_submenu(){
         $hook_survey_categories = add_submenu_page(
             $this->plugin_name,
-            __('Survey Categories', "survey-maker"),
-            __('Survey Categories', "survey-maker"),
+            __('Survey Categories', $this->plugin_name),
+            __('Survey Categories', $this->plugin_name),
             $this->capability,
             $this->plugin_name . '-survey-categories',
             array($this, 'display_plugin_survey_categories_page')
         );
 
         add_action("load-$hook_survey_categories", array($this, 'screen_option_survey_categories'));
-        add_action("load-$hook_survey_categories", array($this, 'add_tabs'));
     }
 
     public function add_plugin_submissions_submenu(){
         global $wpdb;
+        $sql = "SELECT COUNT(*) FROM " . esc_sql( $wpdb->prefix . SURVEY_MAKER_DB_PREFIX ) . "submissions WHERE `read` = 0 ";
+        $unread_results_count = intval( $wpdb->get_var( $sql ) );
 
-        $setting_actions = new Survey_Maker_Settings_Actions($this->plugin_name);
-        $options = ($setting_actions->ays_get_setting('options') === false) ? array() : json_decode( stripcslashes( $setting_actions->ays_get_setting('options') ), true);
-
-        // Disable Submissions menu item notification
-        $options['survey_disable_submission_menu_notification'] = isset($options['survey_disable_submission_menu_notification']) ? esc_attr( $options['survey_disable_submission_menu_notification'] ) : 'off';
-        $survey_disable_submission_menu_notification = (isset($options['survey_disable_submission_menu_notification']) && esc_attr( $options['survey_disable_submission_menu_notification'] ) == "on") ? true : false;
-
-        if( $survey_disable_submission_menu_notification ){
-            $results_text = __('Submissions', "survey-maker");
-            $menu_item    = __('Submissions', "survey-maker");
-        } else {
-            // $sql = "SELECT COUNT(*) FROM " . esc_sql( $wpdb->prefix . SURVEY_MAKER_DB_PREFIX ) . "submissions WHERE `read` = 0 OR `read` = 2 ";
-            $sql = $wpdb->prepare("
-                SELECT COUNT(*)
-                FROM " . esc_sql($wpdb->prefix . SURVEY_MAKER_DB_PREFIX) . "submissions AS subs
-                INNER JOIN " . esc_sql($wpdb->prefix . SURVEY_MAKER_DB_PREFIX) . "surveys AS survs
-                ON subs.survey_id = survs.id
-                WHERE (subs.read = 0 OR subs.read = 2)
-                AND survs.status != %s
-            ", 'trashed');
-            $unread_results_count = intval( $wpdb->get_var( $sql ) );
-
-            $results_text = __('Submissions', "survey-maker");
-            $menu_item = ( $unread_results_count == 0 ) ? $results_text : $results_text . '<span class="ays-survey-menu-badge ays-survey-results-bage">' . $unread_results_count . '</span>';
-        }
-        
-
+        $results_text = __('Submissions', $this->plugin_name);
+        $menu_item = ( $unread_results_count == 0 ) ? $results_text : $results_text . '<span class="ays-survey-menu-badge ays-survey-results-bage">' . $unread_results_count . '</span>';
         $hook_submissions = add_submenu_page(
             $this->plugin_name,
             $results_text,
@@ -532,11 +362,10 @@ class Survey_Maker_Admin {
         );
 
         add_action("load-$hook_submissions", array($this, 'screen_option_submissions'));
-        add_action("load-$hook_submissions", array($this, 'add_tabs'));
         
         $hook_each_submission = add_submenu_page(
             'each_submission_slug',
-            __('Each', "survey-maker"),
+            __('Each', $this->plugin_name),
             null,
             $this->capability,
             $this->plugin_name . '-each-submission',
@@ -544,7 +373,6 @@ class Survey_Maker_Admin {
         );
 
         add_action("load-$hook_each_submission", array($this, 'screen_option_each_survey_submission'));
-        add_action("load-$hook_each_submission", array($this, 'add_tabs'));
 
         add_filter('parent_file', array($this,'survey_maker_select_submenu'));
     }
@@ -552,85 +380,43 @@ class Survey_Maker_Admin {
     public function add_plugin_dashboard_submenu(){
         $hook_quizes = add_submenu_page(
             $this->plugin_name,
-            __('How to use', "survey-maker"),
-            __('How to use', "survey-maker"),
+            __('How to use', $this->plugin_name),
+            __('How to use', $this->plugin_name),
             $this->capability,
             $this->plugin_name . '-dashboard',
             array($this, 'display_plugin_setup_page')
         );
-        add_action("load-$hook_quizes", array($this, 'add_tabs'));
     }
 
     public function add_plugin_general_settings_submenu(){
         $hook_settings = add_submenu_page( $this->plugin_name,
-            __('General Settings', "survey-maker"),
-            __('General Settings', "survey-maker"),
+            __('General Settings', $this->plugin_name),
+            __('General Settings', $this->plugin_name),
             'manage_options',
             $this->plugin_name . '-settings',
             array($this, 'display_plugin_settings_page') 
         );
         add_action("load-$hook_settings", array($this, 'screen_option_settings'));
-        add_action("load-$hook_settings", array($this, 'add_tabs'));
     }
 
     public function add_plugin_featured_plugins_submenu(){
-        $hook_featured_plugins = add_submenu_page( $this->plugin_name,
-            __('Our products', "survey-maker"),
-            __('Our products', "survey-maker"),
+        add_submenu_page( $this->plugin_name,
+            __('Featured Plugins', $this->plugin_name),
+            __('Featured Plugins', $this->plugin_name),
             $this->capability,
-            $this->plugin_name . '-our-products',
+            $this->plugin_name . '-featured-plugins',
             array($this, 'display_plugin_featured_plugins_page') 
         );
-        add_action("load-$hook_featured_plugins", array($this, 'add_tabs'));
     }
 
     public function add_plugin_survey_features_plugins_submenu(){
-        $hook_pro_features = add_submenu_page( $this->plugin_name,
-            __('PRO Features', "survey-maker"),
-            __('PRO Features', "survey-maker"),
+        add_submenu_page( $this->plugin_name,
+            __('PRO Featurs', $this->plugin_name),
+            __('PRO Featurs', $this->plugin_name),
             $this->capability,
             $this->plugin_name . '-survey-features',
             array($this, 'display_plugin_features_page') 
         );
-        add_action("load-$hook_pro_features", array($this, 'add_tabs'));
-    }
-
-    public function add_plugin_subscribe_email(){
-        $hook_grab_your_gift = add_submenu_page(
-            $this->plugin_name,
-            __('Grab your GIFT', "survey-maker"),
-            __('Grab your GIFT', "survey-maker"),
-            'manage_options',
-            $this->plugin_name . '-survey-subscribe-email',
-            array($this, 'display_plugin_subscribe_email')
-        );
-
-        add_action("load-$hook_grab_your_gift", array( $this, 'add_tabs' ));
-    }
-
-    public function add_plugin_popup_surveys_submenu(){
-        $hook_popup_surveys = add_submenu_page(
-            $this->plugin_name,
-            __('Popup Survey', "survey-maker"),
-            __('Popup Survey', "survey-maker"),
-            $this->capability,
-            $this->plugin_name . '-popup-surveys',
-            array($this, 'display_plugin_popup_surveys_page')
-        );
-
-        add_action("load-$hook_popup_surveys", array($this, 'screen_option_popup_surveys'));
-    }
-        
-    public function add_plugin_survey_front_requests_submenu(){
-        $hook_requests = add_submenu_page(
-            $this->plugin_name,
-            __('Frontend Requests', "survey-maker"),
-            __('Frontend Requests', "survey-maker"),
-            $this->capability,
-            $this->plugin_name . '-requests',
-            array($this, 'display_plugin_requests_page')
-        );
-        $this->requests_obj = new Survey_Requests_List_Table($this->plugin_name);
     }
 
     public function survey_maker_select_submenu($file) {
@@ -643,6 +429,7 @@ class Survey_Maker_Admin {
     
     protected function survey_maker_capabilities(){
         global $wpdb;
+        return 'read';
         return 'manage_options';
 
         $sql = "SELECT meta_value FROM {$wpdb->prefix}aysquiz_settings WHERE `meta_key` = 'user_roles'";
@@ -679,27 +466,10 @@ class Survey_Maker_Admin {
         *  Documentation : https://codex.wordpress.org/Plugin_API/Filter_Reference/plugin_action_links_(plugin_file_name)
         */
         $settings_link = array(
-            '<a href="' . admin_url('admin.php?page=' . $this->plugin_name) . '">' . __('Settings', "survey-maker") . '</a>',
-            '<a href="https://ays-demo.com/wordpress-survey-plugin-free-demo/" target="_blank">' . __('Demo', "survey-maker") . '</a>',
-            '<a href="https://ays-pro.com/wordpress/survey-maker?utm_source=survey-maker-free&utm_medium=dashboard&utm_campaign=buy-now-plugins" target="_blank" class="ays-survey-admin-upgrade-button">' . __('Upgrade', "survey-maker") . '</a>',
+            '<a href="' . admin_url('admin.php?page=' . $this->plugin_name) . '">' . __('Settings', $this->plugin_name) . '</a>',
         );
         return array_merge($settings_link, $links);
 
-    }
-
-    
-    public function add_survey_row_meta( $links, $file ) {
-        if ( SURVEY_MAKER_BASENAME == $file ) {
-            $row_meta = array(
-                'ays-survey-support'       => '<a href="' . esc_url( 'https://wordpress.org/support/plugin/survey-maker/' ) . '" target="_blank">' . esc_html__( 'Free Support', "survey-maker" ) . '</a>',
-                'ays-survey-documentation' => '<a href="' . esc_url( 'https://ays-pro.com/wordpress-survey-maker-user-manual' ) . '" target="_blank">' . esc_html__( 'Documentation', "survey-maker" ) . '</a>',
-                'ays-survey-rate-us' => '<a href="' . esc_url( 'https://wordpress.org/support/plugin/survey-maker/reviews/?rate=5#new-post' ) . '" target="_blank">' . esc_html__( 'Rate us', "survey-maker" ) . '</a>',
-                'ays-survey-rate-us' => '<a href="' . esc_url( 'https://www.youtube.com/channel/UC-1vioc90xaKjE7stq30wmA' ) . '" target="_blank">' . esc_html__( 'Video tutorial', "survey-maker" ) . '</a>',
-                );
-
-            return array_merge( $links, $row_meta );
-        }
-        return $links;
     }
 
     /**
@@ -740,26 +510,6 @@ class Survey_Maker_Admin {
         }
     }
 
-    
-    public function display_plugin_popup_surveys_page(){
-        $action = (isset($_GET['action'])) ? sanitize_text_field($_GET['action']) : '';
-
-        switch ($action) {
-            case 'add':
-                include_once('partials/popup/actions/survey-maker-popup-surveys-actions.php');
-                break;
-            case 'edit':
-                include_once('partials/popup/actions/survey-maker-popup-surveys-actions.php');
-                break;
-            default:
-            include_once('partials/popup/survey-maker-popups-display.php');
-        }
-    }
-        
-    public function display_plugin_requests_page(){
-        include_once('partials/requests/survey-maker-requests-display.php');
-    }
-
     public function display_plugin_submissions_page(){
 
         include_once('partials/submissions/survey-maker-submissions-display.php');
@@ -773,26 +523,13 @@ class Survey_Maker_Admin {
         include_once('partials/settings/survey-maker-settings.php');
     }
 
-    public function display_plugin_export_import_page(){        
-        include_once('partials/export-import/survey-maker-export-import-display.php');
-    }
-
-    public function display_plugin_subscribe_email(){
-        include_once('partials/subscribe/survey-maker-subscribe-email-display.php');
-    }
-
     public function display_plugin_featured_plugins_page(){
         include_once('partials/features/survey-maker-plugin-featured-display.php');
     }
-    
+
     public function display_plugin_features_page(){
         include_once('partials/features/survey-maker-features-display.php');
     }
-
-    public function display_plugin_popup_page(){
-        include_once('partials/popup/survey-maker-popups-display.php');
-    }
-
 
     public static function set_screen($status, $option, $value){
         return $value;
@@ -801,15 +538,12 @@ class Survey_Maker_Admin {
     public function screen_option_surveys(){
         $option = 'per_page';
         $args = array(
-            'label' => __('Surveys', "survey-maker"),
+            'label' => __('Surveys', $this->plugin_name),
             'default' => 20,
             'option' => 'surveys_per_page'
         );
 
-        if( ! ( isset( $_GET['action'] ) && ( $_GET['action'] == 'add' || $_GET['action'] == 'edit' ) ) ){
-            add_screen_option($option, $args);
-        }
-
+        add_screen_option($option, $args);
         $this->surveys_obj = new Surveys_List_Table($this->plugin_name);
         $this->settings_obj = new Survey_Maker_Settings_Actions($this->plugin_name);
     }
@@ -817,64 +551,19 @@ class Survey_Maker_Admin {
     public function screen_option_survey_categories(){
         $option = 'per_page';
         $args = array(
-            'label' => __('Survey Categories', "survey-maker"),
+            'label' => __('Survey Categories', $this->plugin_name),
             'default' => 20,
             'option' => 'survey_categories_per_page'
         );
-        
-        if( ! ( isset( $_GET['action'] ) && ( $_GET['action'] == 'add' || $_GET['action'] == 'edit' ) ) ){
-            add_screen_option($option, $args);
-        }
 
+        add_screen_option($option, $args);
         $this->surveys_categories_obj = new Survey_Categories_List_Table($this->plugin_name);
-        $this->settings_obj = new Survey_Maker_Settings_Actions($this->plugin_name);
-    }
-    
-    public function screen_option_popup_surveys(){
-        $option = 'per_page';
-        $args = array(
-            'label' => __('Popup Survey', "survey-maker"),
-            'default' => 20,
-            'option' => 'popup_survey_per_page'
-        );
-
-        if( ! ( isset( $_GET['action'] ) && ( $_GET['action'] == 'add' || $_GET['action'] == 'edit' ) ) ){
-            add_screen_option( $option, $args );
-        }
-
-        $this->popup_surveys_obj = new Popup_Survey_List_Table( $this->plugin_name );
-        $this->settings_obj = new Survey_Maker_Settings_Actions($this->plugin_name);
-    }
-
-    public function screen_option_questions(){
-        $option = 'per_page';
-        $args = array(
-            'label' => __('Questions', "survey-maker"),
-            'default' => 20,
-            'option' => 'survey_questions_per_page'
-        );
-
-        add_screen_option($option, $args);
-        $this->questions_obj = new Survey_Questions_List_Table($this->plugin_name);
-        $this->settings_obj = new Survey_Maker_Settings_Actions($this->plugin_name);
-    }
-
-    public function screen_option_questions_categories(){
-        $option = 'per_page';
-        $args = array(
-            'label' => __('Question Categories', "survey-maker"),
-            'default' => 20,
-            'option' => 'survey_question_categories_per_page'
-        );
-
-        add_screen_option($option, $args);
-        $this->question_categories_obj = new Survey_Question_Categories_List_Table($this->plugin_name);
     }
 
     public function screen_option_submissions(){
         $option = 'per_page';
         $args = array(
-            'label' => __('Submissions', "survey-maker"),
+            'label' => __('Submissions', $this->plugin_name),
             'default' => 20,
             'option' => 'survey_submissions_results_per_page'
         );
@@ -886,7 +575,7 @@ class Survey_Maker_Admin {
     public function screen_option_each_survey_submission() {
         $option = 'per_page';
         $args = array(
-            'label' => __('Results', "survey-maker"),
+            'label' => __('Results', $this->plugin_name),
             'default' => 50,
             'option' => 'survey_each_submission_results_per_page',
         );
@@ -900,7 +589,7 @@ class Survey_Maker_Admin {
     }
 
     public function deactivate_plugin_option(){
-        $request_value = sanitize_text_field($_REQUEST['upgrade_plugin']);
+        $request_value = sanitize_text_field( $_REQUEST['upgrade_plugin'] );
         $upgrade_option = get_option( 'ays_survey_maker_upgrade_plugin', '' );
         if($upgrade_option === ''){
             add_option( 'ays_survey_maker_upgrade_plugin', $request_value );
@@ -911,35 +600,6 @@ class Survey_Maker_Admin {
         $ob_get_clean = ob_get_clean();
         echo json_encode( array( 'option' => get_option( 'ays_survey_maker_upgrade_plugin', '' ) ) );
         wp_die();
-    }
-
-    public function survey_maker_admin_footer($a){
-        if(isset($_REQUEST['page'])){
-            if(false !== strpos( sanitize_text_field( $_REQUEST['page'] ), $this->plugin_name)){
-                ?>
-                <div class="ays-survey-footer-support-box">
-                    <span class="ays-survey-footer-link-row"><a href="https://wordpress.org/support/plugin/survey-maker/" target="_blank"><?php echo __( "Support", "survey-maker"); ?></a></span>
-                    <span class="ays-survey-footer-slash-row">/</span>
-                    <span class="ays-survey-footer-link-row"><a href="https://ays-pro.com/wordpress-survey-maker-user-manual" target="_blank"><?php echo __( "Docs", "survey-maker"); ?></a></span>
-                    <span class="ays-survey-footer-slash-row">/</span>
-                    <span class="ays-survey-footer-link-row"><a href="https://ays-demo.com/survey-maker-plugin-survey/" target="_blank"><?php echo __( "Suggest a Feature", "survey-maker"); ?></a></span>
-                </div>
-                <p style="font-size:13px;text-align:center;font-style:italic;">
-                    <span style="margin-left:0px;margin-right:10px;" class="ays_heart_beat"><i class="ays_fa ays_fa_heart_o animated"></i></span>
-                    <span><?php echo __( "If you love our plugin, please do big favor and rate us on", "survey-maker"); ?> WordPress.org</span> 
-                    <a target="_blank" href='https://wordpress.org/support/plugin/survey-maker/reviews/?rate=5#new-post'></a>
-                    <a target="_blank" class="ays-rated-link" href='https://wordpress.org/support/plugin/survey-maker/reviews'>
-                    	<span class="ays-dashicons ays-dashicons-star-empty"></span>
-                    	<span class="ays-dashicons ays-dashicons-star-empty"></span>
-                    	<span class="ays-dashicons ays-dashicons-star-empty"></span>
-                    	<span class="ays-dashicons ays-dashicons-star-empty"></span>
-                    	<span class="ays-dashicons ays-dashicons-star-empty"></span>
-                    </a>
-                    <span class="ays_heart_beat"><i class="ays_fa ays_fa_heart_o animated"></i></span>
-                </p>
-            <?php
-            }
-        }
     }
 
     public static function ays_restriction_string($type, $x, $length){
@@ -1000,7 +660,7 @@ class Survey_Maker_Admin {
     public function get_question_answers( $question_id ) {
         global $wpdb;
 
-        $sql = "SELECT * FROM {$wpdb->prefix}ayssurvey_answers WHERE question_id=" . absint( $question_id );
+        $sql = "SELECT * FROM {$wpdb->prefix}ayssurvey_answers WHERE question_id=" . absint( intval( $question_id ) );
 
         $results = $wpdb->get_results( $sql, 'ARRAY_A' );
         foreach ($results as $key => &$result) {
@@ -1010,15 +670,13 @@ class Survey_Maker_Admin {
 
         return $results;
     }
-    
+
     public function ays_survey_question_results( $survey_id, $submission_ids = null ){
         global $wpdb;
+        // $survey_id = isset( $_GET['survey'] ) ? intval( $_GET['survey'] ) : null;
 
         if($survey_id === null){
-            return array(
-                'total_count' => 0,
-                'questions' => array()
-            );
+            return false;
         }
 
         $submitions_questiions_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions_questions";
@@ -1028,24 +686,12 @@ class Survey_Maker_Admin {
         $survey_section_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "sections";
         $surveys_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "surveys";
 
-        $survey_options_sql = "SELECT options FROM {$surveys_table} WHERE id =". absint( $survey_id );
-        $survey_options = $wpdb->get_var( $survey_options_sql );
-
-        $survey_options = isset( $survey_options ) && $survey_options != '' ? json_decode( $survey_options, true ) : array();
-
-        // Allow HTML in answers
-        $survey_options[ 'survey_allow_html_in_answers' ] = isset($survey_options[ 'survey_allow_html_in_answers' ]) ? $survey_options[ 'survey_allow_html_in_answers' ] : 'off';
-        $allow_html_in_answers = (isset($survey_options[ 'survey_allow_html_in_answers' ]) && $survey_options[ 'survey_allow_html_in_answers' ] == 'on') ? true : false;
-
-        $question_ids = "SELECT question_ids FROM {$surveys_table} WHERE id =". absint( $survey_id );
+        $question_ids = "SELECT question_ids FROM {$surveys_table} WHERE id =". $survey_id;
         $question_ids_results = $wpdb->get_var( $question_ids );
         $ays_question_id = ($question_ids_results != '') ? $question_ids_results : null;
 
         if($ays_question_id == null){
-            return array(
-                'total_count' => 0,
-                'questions' => array()
-            );
+            return false;
         }
 
         $questions_ids_arr = explode(',',$ays_question_id);
@@ -1053,7 +699,6 @@ class Survey_Maker_Admin {
                     FROM {$answer_table} AS a
                     LEFT JOIN {$submitions_questiions_table} AS s_q 
                     ON a.id = s_q.answer_id
-                    WHERE s_q.survey_id=".absint( $survey_id ) ."
                     GROUP BY a.id";
 
         $answer_id_result = $wpdb->get_results($answer_id,'ARRAY_A');
@@ -1063,7 +708,6 @@ class Survey_Maker_Admin {
                     LEFT JOIN {$submitions_questiions_table} AS s_q 
                     ON a.id = s_q.answer_id OR FIND_IN_SET( a.id, s_q.user_answer )
                     WHERE s_q.type = 'checkbox'
-                    AND s_q.survey_id=".absint( $survey_id ) ."
                     GROUP BY a.id";
 
         $for_checkbox_result = $wpdb->get_results($for_checkbox,'ARRAY_A');
@@ -1073,10 +717,10 @@ class Survey_Maker_Admin {
                     LEFT JOIN {$submitions_questiions_table} AS s_q 
                     ON a.id = s_q.answer_id OR FIND_IN_SET( a.id, s_q.user_answer )
                     WHERE s_q.type IN ('name', 'email', 'text', 'short_text', 'number')
-                    AND s_q.survey_id=".absint( $survey_id ) ."
                     GROUP BY a.id";
 
         $for_text_type_result = $wpdb->get_results($for_checkbox,'ARRAY_A');
+
         $answer_count = array();
         $question_type = '';
         foreach ($answer_id_result as $key => $answer_count_by_id) {
@@ -1096,43 +740,30 @@ class Survey_Maker_Admin {
 
         $question_by_ids = Survey_Maker_Data::get_question_by_ids( $questions_ids_arr );
 
-        $select_answer_q_type = "SELECT type, user_answer, id, question_id
-            FROM {$submitions_questiions_table}
-            WHERE user_answer != '' 
-                AND type != 'checkbox' 
-                AND survey_id=". absint( $survey_id );
-
-        $submission_answer_other = "SELECT question_id, user_variant
-            FROM {$submitions_questiions_table}
-            WHERE user_variant != ''
-                AND survey_id=". absint( $survey_id );
+        $select_answer_q_type = "SELECT q.type, s_q.user_answer, s_q.id
+            FROM {$question_table} AS q
+            JOIN {$submitions_questiions_table} AS s_q 
+            ON q.type = s_q.type
+            WHERE s_q.user_answer != '' 
+            AND s_q.type != 'checkbox' 
+            AND s_q.survey_id=".$survey_id;
 
         if( $submission_ids !== null ){
             if( is_array( $submission_ids ) ){
-                $select_answer_q_type .= " AND submission_id IN (" . esc_sql( implode( ',', $submission_ids ) ) . ") ";
-                $submission_answer_other .= " AND submission_id IN (" . esc_sql( implode( ',', $submission_ids ) ) . ") ";
+                $select_answer_q_type .= " AND s_q.submission_id IN (" . implode( ',', $submission_ids ) . ") ";
             }
         }
             
         $result_answers_q_type = $wpdb->get_results($select_answer_q_type,'ARRAY_A');
-        $result_answers_other = $wpdb->get_results($submission_answer_other,'ARRAY_A');
         $text_answer = array();
         foreach($result_answers_q_type as $key => $result_answer_q_type){
-            $text_answer[$result_answer_q_type['type']][$result_answer_q_type['question_id']][] = $result_answer_q_type['user_answer'];
-        }
-        
-        $other_answers = array();
-        foreach($result_answers_other as $key => $result_answer_other){
-            $other_answers[$result_answer_other['question_id']][] = $result_answer_other['user_variant'];
+            $text_answer[$result_answer_q_type['type']][$result_answer_q_type['id']] = $result_answer_q_type['user_answer'];
         }
 
         $text_types = array(
             'text',
             'short_text',
             'number',
-            'date',
-            'star',
-            'phone',
             'name',
             'email',
         );
@@ -1140,74 +771,39 @@ class Survey_Maker_Admin {
         //Question types different charts
         $ays_submissions_count  = array();
         $question_results = array();
-
+        
         $total_count = 0;
         foreach ($question_by_ids as $key => $question) {
-            $answers        = $question->answers;
-            $question_id    = $question->id;
+            $answers = $question->answers;
+            $question_id = $question->id;
             $question_title = $question->question;
-            $question_type  = $question->type;
+
             //questions
             $question_results[$question_id]['question_id'] = $question_id;
             $question_results[$question_id]['question'] = $question_title;
             $ays_answer = array();
             $question_answer_ids = array();
-            //
-
             foreach ($answers as $key => $answer) {
-                $answer_id    = $answer->id;
+                $answer_id = $answer->id;
                 $answer_title = $answer->answer;
                 
-                $ays_answer[$answer_id] = isset( $answer_count[$answer_id] ) ? $answer_count[$answer_id] : 0;
-                $question_answer_ids[$answer_id] = $allow_html_in_answers ? sanitize_text_field( $answer_title ) : $answer_title;
+                $ays_answer[$answer_id] = $answer_count[$answer_id];
+                $question_answer_ids[$answer_id] = $answer_title;
             }
             
+            
             //sum of submissions count per questions
-            if($question_type == "checkbox"){
-                $sub_checkbox_count = $this->ays_survey_get_submission_count($question->id, $question_type, $survey_id);
-                $sum_of_count = $sub_checkbox_count;
-            }else{
-                $sum_of_count = array_sum( array_values( $ays_answer ) );
-            }
-            $question_results[$question_id]['otherAnswers'] = isset( $other_answers[$question->id] ) ? $other_answers[$question->id] : array();
+            $sum_of_count = array_sum( array_values( $ays_answer ) );
 
             if( in_array( $question->type, $text_types ) ){
-                $question_ls_options = json_decode($question->options, true);
-                if($question->type == 'star'){
-                    $scale_from     = isset($question_ls_options['star_1']) && $question_ls_options['star_1'] != "" ? stripslashes($question_ls_options['star_1']) : "";
-                    $scale_to       = isset($question_ls_options['star_2']) && $question_ls_options['star_2'] != "" ? stripslashes($question_ls_options['star_2']) : "";
-                    $scale_length   = isset($question_ls_options['star_scale_length']) && $question_ls_options['star_scale_length'] != "" ? $question_ls_options['star_scale_length'] : "";
-                    $question_results[$question_id]['labels'] = array(
-                        'from'      => $scale_from,
-                        'to'        => $scale_to,
-                        'length'    => $scale_length
-                    );
-                }
-                $question_results[$question_id]['answers'] = isset( $text_answer[$question->type] ) ? $text_answer[$question->type] : '';
-                $question_results[$question_id]['answerTitles'] = isset( $text_answer[$question->type] ) ? $text_answer[$question->type] : '';
-                $question_results[$question_id]['sum_of_answers_count'] = isset( $text_answer[$question->type][$question->id] ) ? count( $text_answer[$question->type][$question->id] ) : 0;
-                $question_results[$question_id]['sum_of_same_answers']  = isset( $text_answer[$question->type][$question->id] ) ? array_count_values( $text_answer[$question->type][$question->id] ) : 0;
+                $question_results[$question_id]['answers'] = $text_answer[$question->type];
+                $question_results[$question_id]['answerTitles'] = $text_answer[$question->type];
+                $question_results[$question_id]['sum_of_answers_count'] = count( $text_answer[$question->type] );
             }else{
                 $question_results[$question_id]['answers'] = $ays_answer;
                 $question_results[$question_id]['answerTitles'] = $question_answer_ids;
                 $question_results[$question_id]['sum_of_answers_count'] = $sum_of_count;
-                if( $sum_of_count == 0 ){
-                    $question_results[$question_id]['answers'] = array();
-                }
             }
-
-            // Answers for charts
-            if( !empty( $question_results[$question_id]['otherAnswers'] ) ){
-                $question_results[$question_id]['answers'][0] = count( $question_results[$question_id]['otherAnswers'] );
-                $question_results[$question_id]['answerTitles'][0] = __( '"Other" answer(s)', "survey-maker" );
-                $question_results[$question_id]['same_other_count'] = array_count_values( $question_results[$question_id]['otherAnswers'] );
-
-                if($question_type == "radio" || $question_type == "yesorno"){
-                    $question_results[$question_id]['sum_of_answers_count'] += count( $question_results[$question_id]['otherAnswers'] );
-                }
-
-            }
-            //
 
             $total_count += intval( $question_results[$question_id]['sum_of_answers_count'] );
 
@@ -1224,18 +820,15 @@ class Survey_Maker_Admin {
         global $wpdb;
 
         if($survey_id === null){
-            return array();
+            return false;
         }
 
         $submitions_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions";
 
         //submission of each result
-        $submission = "SELECT * FROM {$submitions_table} WHERE survey_id=". absint( $survey_id ) ." ORDER BY id DESC LIMIT 1 ";
+        $submission = "SELECT * FROM {$submitions_table} WHERE survey_id=".$survey_id." ORDER BY id DESC LIMIT 1 ";
         $last_submission = $wpdb->get_row( $submission, 'ARRAY_A' );
         
-        if( $last_submission == null ){
-            return array();
-        }
         return $last_submission;
     }
 
@@ -1243,64 +836,75 @@ class Survey_Maker_Admin {
         global $wpdb;
         $survey_id = isset( $survey['id'] ) ? absint( intval( $survey['id'] ) ) : null;
 
-        if( is_null( $survey_id ) || empty( $submission )){
+        if( is_null( $survey_id ) ){
             return array(
-                'sections' => array()
+                'submission_id' => 0,
+                'questions' => array(),
+                'sections' => array(),
+            );
+        }
+
+        if( is_null( $submission ) ){
+            return array(
+                'submission_id' => 0,
+                'questions' => array(),
+                'sections' => array(),
             );
         }
 
         $submitions_questiions_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions_questions";
-        $submitions_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions";
 
         $ays_individual_questions_for_one_submission = array();
         $question_answer_id = array();
-        $submission_id = isset( $submission['id'] ) && $submission['id'] != '' ? $submission['id'] : null;
-
-        if( is_null( $submission_id ) ){
-            return array(
-                'sections' => array()
-            );
-        }
 
         $checkbox_ids = '';
         
-        $individual_questions = "SELECT * FROM {$submitions_questiions_table} WHERE submission_id=" . absint( $submission_id );
+        $individual_questions = "SELECT * FROM {$submitions_questiions_table} WHERE submission_id=" . $submission['id'];
         $individual_questions_results = $wpdb->get_results($individual_questions,'ARRAY_A');
 
-        // Get user info
-        $which_needed = "id,user_ip,user_id,user_name,user_email,submission_date,options";
-        $individual_users = "SELECT ".$which_needed." FROM ".$submitions_table." WHERE id=" . absint( $submission_id );
-        $individual_users_results = $wpdb->get_row($individual_users,'ARRAY_A');
-        $user_id = isset($individual_users_results['user_id']) && $individual_users_results['user_id'] != "" ? $individual_users_results['user_id'] : 0;
-        $user_real_name = __("Guest" , "survey-maker"); 
-        $user_real_email = ""; 
-        if($user_id > 0){
-            $user_data = get_userdata($user_id);
-            $user_real_name = $user_data ? $user_data->data->display_name : __('Deleted User' , "survey-maker");
-            $user_real_email = $user_data ? $user_data->data->user_email : '';
-        }
-        if(!isset($individual_users_results['user_name']) || (isset($individual_users_results['user_name']) && $individual_users_results['user_name'] == "")){
-            $individual_users_results['user_name'] = $user_real_name;
-        }
-
-        if(!isset($individual_users_results['user_email']) || (isset($individual_users_results['user_email']) && $individual_users_results['user_email'] == "")){
-            $individual_users_results['user_email'] = $user_real_email;
-        }
-        $individual_users_results['user_name'] =  stripslashes(nl2br( htmlentities($individual_users_results['user_name'])));
         // Survey questions IDs
         $question_ids = isset( $survey['question_ids'] ) && $survey['question_ids'] != '' ? $survey['question_ids'] : '';
 
         // Section Ids
         $sections_ids = (isset( $survey['section_ids' ] ) && $survey['section_ids'] != '') ? $survey['section_ids'] : '';
 
-        $sections = Survey_Maker_Data::get_suervey_sections_with_questions( $sections_ids, $question_ids );
+        $sections = Survey_Maker_Data::get_sections_by_survey_id($sections_ids);
+        $sections_count = count( $sections );
+        
+        foreach ($sections as $section_key => $section) {
+            $sections[$section_key]['title'] = (isset($section['title']) && $section['title'] != '') ? stripslashes( htmlentities( $section['title'] ) ) : '';
+            $sections[$section_key]['description'] = (isset($section['description']) && $section['description'] != '') ? stripslashes( htmlentities( $section['description'] ) ) : '';
 
+            $section_questions = Survey_Maker_Data::get_questions_by_section_id( intval( $section['id'] ), $question_ids );
+
+            foreach ($section_questions as $question_key => $question) {
+                $section_questions[$question_key]['question'] = (isset($question['question']) && $question['question'] != '') ? stripslashes( htmlentities( $question['question'] ) ) : '';
+                $section_questions[$question_key]['image'] = (isset($question['image']) && $question['image'] != '') ? $question['image'] : '';
+                $section_questions[$question_key]['type'] = (isset($question['type']) && $question['type'] != '') ? $question['type'] : 'radio';
+                $section_questions[$question_key]['user_variant'] = (isset($question['user_variant']) && $question['user_variant'] == 'on') ? true : false;
+
+                $opts = json_decode( $question['options'], true );
+                $opts['required'] = (isset($opts['required']) && $opts['required'] == 'on') ? true : false;
+
+                $q_answers = Survey_Maker_Data::get_answers_by_question_id( intval( $question['id'] ) );
+
+                foreach ($q_answers as $answer_key => $answer) {
+                    $q_answers[$answer_key]['answer'] = (isset($answer['answer']) && $answer['answer'] != '') ? stripslashes( htmlentities( $answer['answer'] ) ) : '';
+                    $q_answers[$answer_key]['image'] = (isset($answer['image']) && $answer['image'] != '') ? $answer['image'] : '';
+                    $q_answers[$answer_key]['placeholder'] = (isset($answer['placeholder']) && $answer['placeholder'] != '') ? $answer['placeholder'] : '';
+                }
+
+                $section_questions[$question_key]['answers'] = $q_answers;
+
+                $section_questions[$question_key]['options'] = $opts;
+            }
+
+            $sections[$section_key]['questions'] = $section_questions;
+        }
+    
         $text_types = array(
             'text',
             'short_text',
-            'phone',
-            'date',
-            'star',
             'number',
             'name',
             'email',
@@ -1309,43 +913,114 @@ class Survey_Maker_Admin {
         foreach ($individual_questions_results as $key => $individual_questions_result) {
             if($individual_questions_result['type'] == 'checkbox'){
                 $checkbox_ids = $individual_questions_result['user_answer'] != '' ? explode(',', $individual_questions_result['user_answer']) : array();
-                $question_answer_id[ $individual_questions_result['question_id'] ]['answer'] = $checkbox_ids;
-
-                $question_answer_id[ $individual_questions_result['question_id'] ]['otherAnswer'] = isset($individual_questions_result['user_variant']) && $individual_questions_result['user_variant'] != '' ? stripslashes(htmlentities($individual_questions_result['user_variant'])) : '';
+                $question_answer_id[ $individual_questions_result['question_id'] ] = $checkbox_ids;
             }elseif( in_array( $individual_questions_result['type'], $text_types ) ){
-
-                if( $individual_questions_result['type'] == 'date' ){
-                    $question_answer_id[ $individual_questions_result['question_id'] ]['answer'] = stripslashes(htmlentities($individual_questions_result['user_answer']));
-
-                    if( $individual_questions_result['user_answer'] != '' ){
-                        $question_answer_id[ $individual_questions_result['question_id'] ]['answer'] = date( 'd . m . Y', strtotime(nl2br(htmlentities($individual_questions_result['user_answer']))) );
-                    }else{
-                        $question_answer_id[ $individual_questions_result['question_id'] ]['answer'] = '';
-                    }
-                }
-                else{
-                    $question_answer_id[ $individual_questions_result['question_id'] ] = stripslashes(htmlentities($individual_questions_result['user_answer']));
-                }
-            }elseif($individual_questions_result['type'] == 'radio'){
-
-                $other_answer = isset($individual_questions_result['user_variant']) && $individual_questions_result['user_variant'] != '' ? stripslashes(htmlentities($individual_questions_result['user_variant'])) : '';
-                $question_answer_id[ $individual_questions_result['question_id'] ]['otherAnswer'] = $other_answer;
-                $question_answer_id[ $individual_questions_result['question_id'] ]['answer'] = $individual_questions_result['answer_id'];
+                $question_answer_id[ $individual_questions_result['question_id'] ] = $individual_questions_result['user_answer'];
             }else{
                 $question_answer_id[ $individual_questions_result['question_id'] ] = $individual_questions_result['answer_id'];
             }
         }
-
         $ays_individual_questions_for_one_submission['submission_id'] = $submission['id'];
         $ays_individual_questions_for_one_submission['questions'] = $question_answer_id;
         $ays_individual_questions_for_one_submission['sections'] = $sections;
-        $ays_individual_questions_for_one_submission['user_info'] = $individual_users_results;
+
         return $ays_individual_questions_for_one_submission;
     }
-    
+
+    public function ays_survey_submission_question_results( $id, $submission_id ) {
+        global $wpdb;
+        $survey_id = isset( $id ) ? absint( intval( $id ) ) : null;
+        $submission_id = isset( $submission_id ) ? absint( intval( $submission_id ) ) : null;
+
+        if( is_null( $survey_id ) || is_null( $submission_id ) ){
+            return false;
+        }
+
+        $submitions_questiions_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions_questions";
+        $answer_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "answers";
+        $question_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "questions";
+        $submitions_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions";
+        $survey_section_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "sections";
+
+        $question_ids = "SELECT questions_ids FROM {$submitions_table} WHERE survey_id =". $survey_id. " ORDER BY id DESC LIMIT 1";
+        $question_ids_results = $wpdb->get_row($question_ids,'ARRAY_A');
+        $ays_question_id = (isset($question_ids_results['questions_ids']) && $question_ids_results['questions_ids'] != '') ? $question_ids_results['questions_ids'] : null;
+
+        if($ays_question_id == null){
+            return false;
+        }
+
+        $questions_ids_arr = explode(',',$ays_question_id);
+        $answer_id = "SELECT a.id,a.answer, COUNT(s_q.answer_id) AS answer_count
+                    FROM {$answer_table} AS a
+                    LEFT JOIN {$submitions_questiions_table} AS s_q 
+                    ON a.id = s_q.answer_id
+                    GROUP BY a.id";
+        $answer_id_result = $wpdb->get_results($answer_id,'ARRAY_A');
+        $answer_count = array();
+        $question_type = '';
+        foreach ($answer_id_result as $key => $answer_count_by_id) {
+            $ays_survey_answer_count = (isset($answer_count_by_id['answer_count']) && $answer_count_by_id['answer_count'] !="") ? absint(intval($answer_count_by_id['answer_count'])) : '';
+            $answer_count[$answer_count_by_id['id']] = $ays_survey_answer_count;
+        }
+
+        $question_by_ids = Survey_Maker_Data::get_question_by_ids($questions_ids_arr);
+       
+        $select_answer_q_type = "SELECT q.type,s_q.user_answer,s_q.id,s_q.answer_id
+                                FROM {$question_table} AS q
+                                JOIN {$submitions_questiions_table} AS s_q 
+                                ON q.type = s_q.type
+                                WHERE s_q.user_answer != '' 
+                                AND s_q.type != 'checkbox' 
+                                AND s_q.survey_id=".$survey_id."
+                                AND s_q.submission_id=".$submission_id;
+        $result_answers_q_type = $wpdb->get_results($select_answer_q_type,'ARRAY_A');
+
+        $text_answer = array();
+        foreach($result_answers_q_type as $key => $result_answer_q_type){
+            $text_answer[$result_answer_q_type['type']][$result_answer_q_type['user_answer']] = $result_answer_q_type['id'];
+        }
+        
+        //Question types different charts
+        $ays_submissions_count  = array();
+        $question_results = array();
+        foreach ($question_by_ids as $key => $question) {
+            $answers = $question->answers;
+            $question_id = $question->id;
+            $question_title = $question->question;
+
+            //questions
+            $question_results[$question_id]['question_id'] = $question_id;
+            $question_results[$question_id]['question'] = $question_title;
+            $ays_answer = array();
+            $question_answer_ids = array();
+            foreach ($answers as $key => $answer) {
+                $answer_id = $answer->id;
+                $answer_title = $answer->answer;
+                
+                $ays_answer[$answer_title] = $answer_count[$answer_id];
+                $question_answer_ids[$answer_title] = $answer_id;
+            }
+            //sum of submissions count per questions
+            $sum_of_count = array_sum(array_values($ays_answer));
+            
+            if($question->type == 'short_text' || $question->type == 'number' || $question->type == 'text'){
+                $question_results[$question_id]['answers'] = $text_answer[$question->type];
+                $question_results[$question_id]['answer_id'] = $text_answer[$question->type];
+            }else{
+                $question_results[$question_id]['answers'] = $ays_answer;
+                $question_results[$question_id]['answer_id'] = $question_answer_ids;
+            }
+
+            $question_results[$question_id]['sum_of_answers_count'] = $sum_of_count;
+            $question_results[$question_id]['question_type'] = $question->type;
+        }
+        return $question_results;
+    }
+
     public function get_submission_count_and_ids(){
         global $wpdb;
-        $survey_id = isset($_GET['survey']) ? intval($_GET['survey']) : null;
+        $survey_id = isset($_GET['survey']) ? absint( intval($_GET['survey']) ) : null;
 
         if($survey_id === null){
             return false;
@@ -1357,7 +1032,7 @@ class Survey_Maker_Admin {
                             (SELECT COUNT(id) FROM {$submitions_table} i 
                             WHERE i.survey_id=j.survey_id) AS count_submission 
                             FROM {$submitions_table} j 
-                            WHERE survey_id=". absint( $survey_id ) ."
+                            WHERE survey_id=".$survey_id."
                             ORDER BY id";
         $submission_ids_result = $wpdb->get_results($submission_ids,'ARRAY_A');
         $submission_count = '';
@@ -1379,17 +1054,17 @@ class Survey_Maker_Admin {
 
     public function ays_survey_submission_report(){
         global $wpdb;
-        if (isset($_REQUEST['action']) && $_REQUEST['action'] == 'ays_survey_submission_report' &&  wp_verify_nonce( $_REQUEST['nonce'], 'ajax-nonce' )) {
+        if (isset($_REQUEST['action']) && $_REQUEST['action'] == 'ays_survey_submission_report') {
 
-            $survey_id = (isset($_REQUEST['surveyId']) && $_REQUEST['surveyId'] != "") ? intval(sanitize_text_field($_REQUEST['surveyId'])) : null;
+            $survey_id = (isset($_REQUEST['surveyId']) && $_REQUEST['surveyId'] != "") ? absint( intval($_REQUEST['surveyId']) ) : null;
             if($survey_id === null){
                 return false;
             }
             
-            $sql = "SELECT * FROM " . $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "surveys WHERE id =" . absint( $survey_id );
+            $sql = "SELECT * FROM " . $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "surveys WHERE id =" . $survey_id;
             $survey = $wpdb->get_row( $sql, 'ARRAY_A' );
 
-            $submission_id = (isset($_REQUEST['submissionId']) && $_REQUEST['submissionId'] != '') ? absint( sanitize_text_field( $_REQUEST['submissionId'] ) ) : null;
+            $submission_id = (isset($_REQUEST['submissionId']) && $_REQUEST['submissionId'] != '') ? absint( intval($_REQUEST['submissionId']) ) : null;
             if($submission_id == null){
                 return false;
             }
@@ -1398,31 +1073,13 @@ class Survey_Maker_Admin {
             );
 
             $results = $this->ays_survey_individual_results_for_one_submission( $submission, $survey );
-            $individual_user_name   = isset($results['user_info']['user_name']) && isset($results['user_info']['user_name']) ? $results['user_info']['user_name'] : "";
-            $individual_user_email  = isset($results['user_info']['user_email']) && isset($results['user_info']['user_email'])  ? wp_kses_post($results['user_info']['user_email']) : "";
-            $individual_user_ip     = isset($results['user_info']['user_ip']) && isset($results['user_info']['user_ip'])  ? esc_attr($results['user_info']['user_ip']) : "";
-            $individual_user_date   = isset($results['user_info']['submission_date']) && isset($results['user_info']['submission_date'])  ? esc_attr($results['user_info']['submission_date']) : "";
-            $individual_user_sub_id = isset($results['user_info']['id']) && isset($results['user_info']['id'])  ? esc_attr($results['user_info']['id']) : "";
-            
-            $individual_user_extra_data  = isset($results['user_info']['options']) && $results['user_info']['options']  != '' ? json_decode(($results['user_info']['options']) , 'true') : array();
-            $individual_user_device_type = isset($individual_user_extra_data['device']) && $individual_user_extra_data['device']  != '' ? esc_attr(ucfirst($individual_user_extra_data['device'])) : '';
-
-            $survey_data_clipboard = array(
-                "user_name"   => $individual_user_name,
-                "user_email"  => $individual_user_email,
-                "user_ip"     => $individual_user_ip,
-                "user_date"   => $individual_user_date,
-                "user_sub_id" => $individual_user_sub_id,
-                "user_device_type" => $individual_user_device_type,
-            );
-            $results['user_info']['user_device_type'] = $individual_user_device_type;
+            // var_dump($results);
+            // die();
             ob_end_clean();
             $ob_get_clean = ob_get_clean();
             $response = array(
                 'status' => true,
-                'questions' => $results['questions'],
-                'user_info' => $results['user_info'],
-                'user_info_for_copy' => Survey_Maker_Data::ays_survey_copy_text_formater($survey_data_clipboard)
+                'questions' => $results['questions']
             );
             echo json_encode($response);
             wp_die();
@@ -1435,942 +1092,5 @@ class Survey_Maker_Admin {
         echo json_encode($response);
         wp_die();
     }
-
-    // Survey Maker Elementor widget init
-    public function survey_maker_el_widgets_registered() {
-        // We check if the Elementor plugin has been installed / activated.
-        if ( defined( 'ELEMENTOR_PATH' ) && class_exists( 'Elementor\Widget_Base' ) ) {
-            // get our own widgets up and running:
-            // copied from widgets-manager.php
-            if ( class_exists( 'Elementor\Plugin' ) ) {
-                if ( is_callable( 'Elementor\Plugin', 'instance' ) ) {
-                    $elementor = Elementor\Plugin::instance();
-                    if ( isset( $elementor->widgets_manager ) ) {
-                        if ( method_exists( $elementor->widgets_manager, 'register_widget_type' ) ) {
-                            wp_enqueue_style($this->plugin_name . '-admin', plugin_dir_url(__FILE__) . 'css/admin.css', array(), $this->version, 'all');
-                            wp_enqueue_style( SURVEY_MAKER_NAME . "-dropdown", SURVEY_MAKER_PUBLIC_URL . '/css/dropdown.min.css', array(), SURVEY_MAKER_VERSION, 'all' );
-                            $widget_file   = 'plugins/elementor/survey-maker-elementor.php';
-                            $template_file = locate_template( $widget_file );
-                            if ( !$template_file || !is_readable( $template_file ) ) {
-                                $template_file = SURVEY_MAKER_DIR . 'pb_templates/survey-maker-elementor.php';
-                            }
-                            if ( $template_file && is_readable( $template_file ) ) {
-                                require_once $template_file;
-                                Elementor\Plugin::instance()->widgets_manager->register_widget_type( new Elementor\Widget_Survey_Maker_Elementor() );
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Get Submissions count ( Checkbox )
-    public function ays_survey_get_submission_count($id, $type, $survey_id){
-        global $wpdb;
-        $submitions_table   = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions";
-        $submitions_q_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions_questions";
-        $results = array();
-        if($type == 'checkbox'){
-            $sql = "SELECT COUNT(submission_id) AS sub_count
-                    FROM {$submitions_q_table}
-                    WHERE question_id = ". absint( $id )."
-                    AND user_answer != ''
-                    AND type='". esc_sql( $type ) ."'
-                    AND survey_id=". absint( $survey_id );
-            $results = $wpdb->get_row($sql,'ARRAY_A');
-        }
-        $submission_count = isset($results['sub_count']) && $results['sub_count'] != "" && $results['sub_count'] > 0 ? $results['sub_count'] : 0;
-        return $submission_count;
-    }
-
-        public function ays_survey_sale_baner(){
-            /*   OLD INFO OPEN AFTER HALLOWEN START  */
-            // if(isset($_POST['ays_survey_sale_btn'])){
-            //     update_option('ays_survey_sale_btn', 1);
-            //     update_option('ays_survey_maker_sale_date', current_time( 'mysql' ));
-            // }
-
-            // if(isset($_POST['ays_survey_sale_btn_for_two_months'])){
-            //     update_option('ays_survey_sale_btn_for_two_months', 1);
-            //     update_option('ays_survey_maker_sale_date', current_time( 'mysql' ));
-            // }
-        
-            // $ays_survey_maker_sale_date = get_option('ays_survey_maker_sale_date');
-            // $ays_survey_maker_sale_two_months = get_option('ays_survey_sale_btn_for_two_months');
-
-            // $val = 60*60*24*5;
-            // if($ays_survey_maker_sale_two_months == 1){
-            //     $val = 60*60*24*61;
-            // }
-
-            // $current_date = current_time( 'mysql' );
-            // $date_diff = strtotime($current_date) - intval(strtotime($ays_survey_maker_sale_date)) ;
-            
-            // $days_diff = $date_diff / $val;
-        
-            // if(intval($days_diff) > 0 ){
-            //     update_option('ays_survey_sale_btn', 0);
-            //     update_option('ays_survey_sale_btn_for_two_months', 0);
-            // }
-        
-            // $ays_survey_maker_flag = intval(get_option('ays_survey_sale_btn'));
-            // $ays_survey_maker_flag += intval(get_option('ays_survey_sale_btn_for_two_months'));
-            // if( $ays_survey_maker_flag == 0 ){
-            //     if (isset($_GET['page']) && strpos($_GET['page'], SURVEY_MAKER_NAME) !== false) {
-            //         if( !(Survey_Maker_Admin::get_max_id('surveys') <= 1) ){
-            //             // $this->ays_survey_sale_message($ays_survey_maker_flag);
-            //             // $this->ays_survey_spring_bundle_small_message($ays_survey_maker_flag);
-            //             $this->ays_survey_maker_helloween_message($ays_survey_maker_flag);
-            //         }
-            //     }
-            // }
-            /*   OLD INFO OPEN AFTER HALLOWEN END  */
-
-            // ONLY FOR Black Friday
-                if(isset($_POST['ays_survey_sale_btn']) && 
-                (isset( $_POST[$this->plugin_name . '-sale-banner'] ) && wp_verify_nonce( $_POST[$this->plugin_name . '-sale-banner'], $this->plugin_name . '-sale-banner' )) &&
-                current_user_can( 'manage_options' )){
-        
-                    update_option('ays_survey_sale_btn', 1);
-                    update_option('ays_survey_sale_date', current_time( 'mysql' ));
-                }
-            
-                $ays_survey_sale_date = get_option('ays_survey_sale_date');
-
-                $val = 60*60*24*5;
-
-                $current_date = current_time( 'mysql' );
-                $date_diff = strtotime($current_date) - intval(strtotime($ays_survey_sale_date)) ;
-                
-                $days_diff = $date_diff / $val;
-            
-                if(intval($days_diff) > 0 ){
-                    update_option('ays_survey_sale_btn', 0);
-                }
-            
-            
-                $ays_survey_maker_flag = intval(get_option('ays_survey_sale_btn'));
-                if( $ays_survey_maker_flag == 0 ){
-                    if (isset($_GET['page']) && strpos($_GET['page'], SURVEY_MAKER_NAME) !== false) {
-                        if( !(Survey_Maker_Admin::get_max_id('surveys') <= 1) ){
-                            // $this->ays_survey_christmas_top_message_2024($ays_survey_maker_flag);
-                            $this->ays_survey_new_mega_bundle_message($ays_survey_maker_flag);
-                            // $this->ays_survey_black_friday_message_2024($ays_survey_maker_flag);
-                        }
-                    }
-                }
-            
-        }
-
-    public function ays_survey_sale_message($ishmar){
-        if($ishmar == 0 ){
-            $content = array();
-
-            $content[] = '<div id="ays-survey-dicount-month-main" class="notice notice-success is-dismissible ays_survey_dicount_info">';
-                $content[] = '<div id="ays-survey-dicount-month" class="ays_survey_dicount_month">';
-                    $content[] = '<a href="https://ays-pro.com/mega-bundle" target="_blank" class="ays-survey-sale-banner-link" ><img src="' . esc_attr(SURVEY_MAKER_ADMIN_URL) . '/images/mega_bundle_logo_box.png"></a>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box">';
-
-                        $content[] = '<strong style="font-weight: bold;">';
-                            $content[] = 'Limited Time <span class="ays-survey-dicount-wrap-color" style="color:#E85011;">50%</span> SALE on <br><span><a href="https://ays-pro.com/mega-bundle" target="_blank" class="ays-survey-dicount-wrap-color ays-survey-dicount-wrap-text-decoration" style="color:#E85011; text-decoration: underline;">Mega Bundle</a> (Quiz + Survey + Poll)!</span>';
-                        $content[] = '<br>';
-                        $content[] = '</strong>';
-                        $content[] = '<strong>';
-                                $content[] = __( "Hurry up", "survey-maker" ) . '! ' . '<a href="https://ays-pro.com/mega-bundle" target="_blank">'. __( "Check it out", "survey-maker" ) .'!</a>';
-                        $content[] = '</strong>';
-                            
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box">';
-
-                        $content[] = '<div id="ays-survey-maker-countdown-main-container">';
-                            $content[] = '<div class="ays-survey-maker-countdown-container">';
-
-                                $content[] = '<div id="ays-survey-countdown">';
-                                    $content[] = '<ul>';
-                                        $content[] = '<li><span id="ays-survey-countdown-days"></span>days</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-hours"></span>Hours</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-minutes"></span>Minutes</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-seconds"></span>Seconds</li>';
-                                    $content[] = '</ul>';
-                                $content[] = '</div>';
-
-                                $content[] = '<div id="ays-survey-countdown-content" class="emoji">';
-                                    $content[] = '<span>🚀</span>';
-                                    $content[] = '<span>⌛</span>';
-                                    $content[] = '<span>🔥</span>';
-                                    $content[] = '<span>💣</span>';
-                                $content[] = '</div>';
-
-                            $content[] = '</div>';
-
-                        $content[] = '</div>';
-                            
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-buy-now-button-box">';
-                        $content[] = '<a href="https://ays-pro.com/mega-bundle" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank" style="" >' . __( 'Buy Now !', "survey-maker" ) . '</a>';
-                    $content[] = '</div>';
-
-                $content[] = '</div>';
-
-                $content[] = '<div style="position: absolute;right: 0;bottom: 1px;" class="ays-survey-dismiss-buttons-container-for-form">';
-                    $content[] = '<form action="" method="POST">';
-                        $content[] = '<div id="ays-survey-dismiss-buttons-content">';
-                            $content[] = '<button class="btn btn-link ays-button" name="ays_survey_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0; color: #979797;">Dismiss ad</button>';
-                        $content[] = '</div>';
-                    $content[] = '</form>';
-                $content[] = '</div>';
-
-            $content[] = '</div>';
-
-            $content = implode( '', $content );
-            // echo $content;
-            echo html_entity_decode(esc_html( $content ));
-        }
-    }
-        
-    public function ays_survey_new_mega_bundle_message($ishmar){
-        if($ishmar == 0 ){
-            $content = array();
-            $content[] = '<div id="ays-survey-new-mega-bundle-dicount-month-main" class="notice notice-success is-dismissible ays_survey_dicount_info">';
-                $content[] = '<div id="ays-survey-dicount-month" class="ays_survey_dicount_month">';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-text-box">';
-
-                        $content[] = '<div class="ays-survey-dicount-wrap-text-box-texts">';
-                            $content[] = '<div>
-                                            <a href="https://ays-pro.com/mega-bundle?utm_source=survey-maker-free&utm_medium=dashboard&utm_campaign=survey-mega-bundle'.SURVEY_MAKER_VERSION.'" target="_blank" style="color:#ffffff; text-decoration: underline;">Mega Bundle </a> (Quiz + Survey + Poll)
-                                          </div>
-                                          <div style="position: relative;">
-                                            <span class="ays-survey-sale-baner-mega-bundle-sale-text">50%</span>
-                                            <img style="position: absolute;top: 30px;left: 0;" src="' . esc_attr(SURVEY_MAKER_ADMIN_URL) . '/images/icons/line.webp">
-                                          </div>';
-                        $content[] = '</div>';
-
-                        $content[] = '<div style="font-size: 17px; display: flex; align-items: center; margin-top: 10px;">';
-                            $content[] = '<img style="width: 30px;height: 25px;" src="' . esc_attr(SURVEY_MAKER_ADMIN_URL) . '/images/icons/guaranteeicon.webp">';
-                            $content[] = '<span style="padding-left: 8px"> 30 Day Money Back Guarantee</span>';
-                            
-                        $content[] = '</div>';
-
-                       
-
-                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-survey-dismiss-buttons-container-for-form">';
-
-                            $content[] = '<form action="" method="POST">';
-                                $content[] = '<div id="ays-survey-dismiss-buttons-content">';
-                                    if( current_user_can( 'manage_options' ) ){
-                                        $content[] = '<button class="btn btn-link ays-button" name="ays_survey_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">Dismiss ad</button>';
-                                        $content[] = wp_nonce_field( $this->plugin_name . '-sale-banner' ,  $this->plugin_name . '-sale-banner' );
-                                    }
-                                $content[] = '</div>';
-                            $content[] = '</form>';
-                            
-                        $content[] = '</div>';
-
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-countdown-box">';
-
-                        $content[] = '<div id="ays-survey-maker-countdown-main-container">';
-                            $content[] = '<div class="ays-survey-maker-countdown-container">';
-
-                                $content[] = '<div id="ays-survey-countdown">';
-
-                                    $content[] = '<div>';
-                                        $content[] = __( "Offer ends in:", "survey-maker" );
-                                    $content[] = '</div>';
-
-                                    $content[] = '<ul>';
-                                        $content[] = '<li><span id="ays-survey-countdown-days"></span>days</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-hours"></span>Hours</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-minutes"></span>Minutes</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-seconds"></span>Seconds</li>';
-                                    $content[] = '</ul>';
-                                $content[] = '</div>';
-
-                                $content[] = '<div id="ays-survey-countdown-content" class="emoji">';
-                                    $content[] = '<span>🚀</span>';
-                                    $content[] = '<span>⌛</span>';
-                                    $content[] = '<span>🔥</span>';
-                                    $content[] = '<span>💣</span>';
-                                $content[] = '</div>';
-
-                            $content[] = '</div>';
-                        $content[] = '</div>';
-                            
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-button-box">';
-                        $content[] = '<a href="https://ays-pro.com/mega-bundle?utm_source=survey-maker-free&utm_medium=dashboard&utm_campaign=survey-mega-bundle'.SURVEY_MAKER_VERSION.'" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . __( 'Buy Now !', "survey-maker" ) . '</a>';
-                        $content[] = '<span >One-time payment</span>';
-                    $content[] = '</div>';
-                $content[] = '</div>';
-            $content[] = '</div>';
-
-            $content = implode( '', $content );
-            echo html_entity_decode(esc_html( $content ));
-        }        
-    }
-
-            
-    public function ays_survey_new_mega_bundle_message_2024($ishmar){
-        if($ishmar == 0 ){
-            $content = array();
-            $content[] = '<div id="ays-survey-new-mega-bundle-dicount-month-main-2024" class="notice notice-success is-dismissible ays_survey_dicount_info">';
-                $content[] = '<div id="ays-survey-dicount-month" class="ays_survey_dicount_month">';
-
-                    $content[] = '<div class="ays-survey-discount-box-sale-image"></div>';
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-text-box">';
-
-                        $content[] = '<div class="ays-survey-dicount-wrap-text-box-texts">';
-                            $content[] = '<div>
-                                            <a href="https://ays-pro.com/mega-bundle?utm_source=survey-maker-free&utm_medium=dashboard&utm_campaign=survey-mega-bundle" target="_blank" style="color:#30499B;">
-                                            <span class="ays-survey-new-mega-bundle-limited-text">Limited</span> Offer for Mega bundle </a> <br> 
-                                            
-                                            <span style="font-size: 19px ;">(Quiz + Survey + Poll)</span>
-                                          </div>';
-                        $content[] = '</div>';
-
-                        $content[] = '<div style="font-size: 17px;">';
-                            $content[] = '<img style="width: 24px;height: 24px;" src="' . esc_attr(SURVEY_MAKER_ADMIN_URL) . '/images/icons/guarantee-new.png">';
-                            $content[] = '<span style="padding-left: 4px; font-size: 14px; font-weight: 600;"> 30 Day Money Back Guarantee</span>';
-                            
-                        $content[] = '</div>';
-
-                       
-
-                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-survey-dismiss-buttons-container-for-form">';
-
-                            $content[] = '<form action="" method="POST">';
-                                $content[] = '<div id="ays-survey-dismiss-buttons-content">';
-                                    if( current_user_can( 'manage_options' ) ){
-                                        $content[] = '<button class="btn btn-link ays-button" name="ays_survey_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0; color: #30499B;
-                                        ">Dismiss ad</button>';
-                                        $content[] = wp_nonce_field( $this->plugin_name . '-sale-banner' ,  $this->plugin_name . '-sale-banner' );
-                                    }
-                                $content[] = '</div>';
-                            $content[] = '</form>';
-                            
-                        $content[] = '</div>';
-
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-countdown-box">';
-
-                        $content[] = '<div id="ays-survey-maker-countdown-main-container">';
-                            $content[] = '<div class="ays-survey-maker-countdown-container">';
-
-                                $content[] = '<div id="ays-survey-countdown">';
-
-                                    $content[] = '<div style="font-weight: 500;">';
-                                        $content[] = __( "Offer ends in:", "survey-maker" );
-                                    $content[] = '</div>';
-
-                                    $content[] = '<ul>';
-                                        $content[] = '<li><span id="ays-survey-countdown-days"></span>days</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-hours"></span>Hours</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-minutes"></span>Minutes</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-seconds"></span>Seconds</li>';
-                                    $content[] = '</ul>';
-                                $content[] = '</div>';
-
-                                $content[] = '<div id="ays-survey-countdown-content" class="emoji">';
-                                    $content[] = '<span>🚀</span>';
-                                    $content[] = '<span>⌛</span>';
-                                    $content[] = '<span>🔥</span>';
-                                    $content[] = '<span>💣</span>';
-                                $content[] = '</div>';
-
-                            $content[] = '</div>';
-                        $content[] = '</div>';
-                            
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-button-box">';
-                        $content[] = '<a href="https://ays-pro.com/mega-bundle?utm_source=survey-maker-free&utm_medium=dashboard&utm_campaign=survey-mega-bundle" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . __( 'Buy Now !', "survey-maker" ) . '</a>';
-                        $content[] = '<span >One-time payment</span>';
-                    $content[] = '</div>';
-                $content[] = '</div>';
-            $content[] = '</div>';
-
-            $content = implode( '', $content );
-            echo html_entity_decode(esc_html( $content ));
-        }        
-    }
-
-    // Black Friday 2024
-    public function ays_survey_black_friday_message_2024($ishmar){
-        if($ishmar == 0 ){
-            $content = array();
-
-            $content[] = '<div id="ays-survey-black-friday-bundle-dicount-month-main" class="notice notice-success is-dismissible ays_survey_dicount_info">';
-                $content[] = '<div id="ays-survey-dicount-month" class="ays_survey_dicount_month">';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-countdown-box">';
-
-                        $content[] = '<div id="ays-survey-maker-countdown-main-container">';
-                            $content[] = '<div class="ays-survey-maker-countdown-container">';
-
-                                    $content[] = '<div id="ays-survey-countdown">';
-
-                                        $content[] = '<div>';
-                                            $content[] = __( "Offer ends in:", "survey-maker" );
-                                        $content[] = '</div>';
-
-                                        $content[] = '<ul>';
-                                            $content[] = '<li><span id="ays-survey-countdown-days"></span>'. __( "Days", "survey-maker" ) .'</li>';
-                                            $content[] = '<li><span id="ays-survey-countdown-hours"></span>'. __( "Hours", "survey-maker" ) .'</li>';
-                                            $content[] = '<li><span id="ays-survey-countdown-minutes"></span>'. __( "Minutes", "survey-maker" ) .'</li>';
-                                            $content[] = '<li><span id="ays-survey-countdown-seconds"></span>'. __( "Seconds", "survey-maker" ) .'</li>';
-                                        $content[] = '</ul>';
-                                    $content[] = '</div>';
-
-                                    $content[] = '<div id="ays-survey-countdown-content" class="emoji">';
-                                        $content[] = '<span>🚀</span>';
-                                        $content[] = '<span>⌛</span>';
-                                        $content[] = '<span>🔥</span>';
-                                        $content[] = '<span>💣</span>';
-                                    $content[] = '</div>';
-
-                            $content[] = '</div>';
-                        $content[] = '</div>';
-                            
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-text-box">';
-                        $content[] = '<div>';
-
-                                $content[] = '<span class="ays-survey-black-friday-bundle-title">';
-                                    $content[] = __( "<span><a href='https://ays-pro.com/mega-bundle?utm_source=dashboard&utm_medium=survey-free&utm_campaign=black-friday-mega-bundle-sale-banner' class='ays-survey-black-friday-bundle-title-link' target='_blank'>Black Friday Sale</a></span>", "survey-maker" );
-                                $content[] = '</span>';
-
-                                $content[] = '</br>';
-
-                                $content[] = '<span class="ays-survey-black-friday-bundle-desc">';
-                                    $content[] = '<a class="ays-survey-black-friday-bundle-desc" href="https://ays-pro.com/mega-bundle?utm_source=dashboard&utm_medium=survey-free&utm_campaign=black-friday-mega-bundle-sale-banner" class="ays-survey-black-friday-bundle-title-link" target="_blank">';
-                                        $content[] = __( "50% OFF", "survey-maker" );
-                                    $content[] = '</a>';
-                                $content[] = '</span>';
-                            $content[] = '</div>';
-
-                            $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-survey-dismiss-buttons-container-for-form">';
-
-                                $content[] = '<form action="" method="POST">';
-                                    $content[] = '<div id="ays-survey-dismiss-buttons-content">';
-                                    if( current_user_can( 'manage_options' ) ){
-                                        $content[] = '<button class="btn btn-link ays-button" name="ays_survey_sale_bf_btn" style="height: 32px; margin-left: 0;padding-left: 0">'. __( "Dismiss ad", "survey-maker" ) .'</button>';
-                                        $content[] = wp_nonce_field( 'survey-maker-sale-bf-banner' ,  'survey-maker-sale-bf-banner' );
-                                    }
-                                    $content[] = '</div>';
-                                $content[] = '</form>';
-                                
-                            $content[] = '</div>';
-
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-black-friday-bundle-coupon-text-box">';
-                        // $content[] = '<div class="ays-survey-black-friday-bundle-coupon-row">';
-                        //     $content[] = 'bfdeal20off';
-                        // $content[] = '</div>';
-
-                        $content[] = '<div class="ays-survey-black-friday-bundle-data-title">';
-                            $content[] = '<a href="https://ays-pro.com/mega-bundle?utm_source=dashboard&utm_medium=survey-free&utm_campaign=black-friday-mega-bundle-sale-banner" class="ays-survey-black-friday-bundle-data-title-text" target="_blank">';
-                                $content[] = __( 'MEGA BUNDLE', "survey-maker" );
-                            $content[] = '</a>';
-                        $content[] = '</div>';
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-button-box">';
-                        $content[] = '<a href="https://ays-pro.com/mega-bundle?utm_source=dashboard&utm_medium=survey-free&utm_campaign=black-friday-mega-bundle-sale-banner" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . __( 'Get Your Deal', "survey-maker" ) . '</a>';
-                        $content[] = '<span class="ays-survey-dicount-one-time-text">';
-                            $content[] = __( "One-time payment", "survey-maker" );
-                        $content[] = '</span>';
-                    $content[] = '</div>';
-                $content[] = '</div>';
-            $content[] = '</div>';
-
-            $content = implode( '', $content );
-            echo $content;
-        }
-    }
-
-    // Christmas Top Banner 2024
-    public function ays_survey_christmas_top_message_2024($ishmar){
-        if($ishmar == 0 ){
-            $content = array();
-
-            $content[] = '<div id="ays-survey-christmas-top-bundle-dicount-month-main" class="notice notice-success is-dismissible ays_survey_dicount_info">';
-                $content[] = '<div id="ays-survey-dicount-month" class="ays_survey_dicount_month">';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-countdown-box">';
-
-                        $content[] = '<div id="ays-survey-maker-countdown-main-container">';
-                            $content[] = '<div class="ays-survey-maker-countdown-container">';
-
-                                $content[] = '<div id="ays-survey-countdown">';
-
-                                    $content[] = '<div>';
-                                        $content[] = __( "Offer ends in:", "survey-maker" );
-                                    $content[] = '</div>';
-
-                                    $content[] = '<ul>';
-                                        $content[] = '<li><span id="ays-survey-countdown-days"></span>'. __( "Days", "survey-maker" ) .'</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-hours"></span>'. __( "Hours", "survey-maker" ) .'</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-minutes"></span>'. __( "Minutes", "survey-maker" ) .'</li>';
-                                        $content[] = '<li><span id="ays-survey-countdown-seconds"></span>'. __( "Seconds", "survey-maker" ) .'</li>';
-                                    $content[] = '</ul>';
-                                $content[] = '</div>';
-
-                                $content[] = '<div id="ays-survey-countdown-content" class="emoji">';
-                                    $content[] = '<span>🚀</span>';
-                                    $content[] = '<span>⌛</span>';
-                                    $content[] = '<span>🔥</span>';
-                                    $content[] = '<span>💣</span>';
-                                $content[] = '</div>';
-
-                            $content[] = '</div>';
-                        $content[] = '</div>';
-                            
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-text-box">';
-                        $content[] = '<div>';
-
-                            $content[] = '<span class="ays-survey-christmas-top-bundle-title">';
-                                $content[] = '<span>';
-                                $content[] = sprintf('<a class="ays-survey-christmas-top-bundle-desc" href="https://ays-pro.com/wordpress/survey-maker?utm_source=dashboard&utm_medium=survey-free&utm_campaign=christmas-sale-banner%s" class="ays-survey-christmas-top-bundle-title-link" target="_blank">', SURVEY_MAKER_VERSION);
-
-                                        $content[] = __( "Christmas Sale", "survey-maker" );
-                                    $content[] = '</a>';
-                                $content[] = '</span>';
-                            $content[] = '</br>';
-
-                            $content[] = '<span class="ays-survey-christmas-top-bundle-desc">';
-                                $content[] = sprintf('<a class="ays-survey-christmas-top-bundle-desc" href="https://ays-pro.com/wordpress/survey-maker?utm_source=dashboard&utm_medium=survey-free&utm_campaign=christmas-sale-banner%s" class="ays-survey-christmas-top-bundle-title-link" target="_blank">', SURVEY_MAKER_VERSION);
-                                    $content[] = __( "20% Extra OFF", "survey-maker" );
-                                $content[] = '</a>';
-                            $content[] = '</span>';
-                        $content[] = '</div>';
-
-                        $content[] = '<div style="position: absolute;right: 10px;bottom: 1px;" class="ays-survey-dismiss-buttons-container-for-form">';
-
-                            $content[] = '<form action="" method="POST">';
-                                $content[] = '<div id="ays-survey-dismiss-buttons-content">';
-                                if( current_user_can( 'manage_options' ) ){
-                                    $content[] = '<button class="btn btn-link ays-button" name="ays_survey_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">'. __( "Dismiss ad", "survey-maker" ) .'</button>';
-                                    $content[] = wp_nonce_field( "survey-maker" . '-sale-banner' ,  "survey-maker" . '-sale-banner' );
-                                }
-                                $content[] = '</div>';
-                            $content[] = '</form>';
-                            
-                        $content[] = '</div>';
-
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-christmas-top-bundle-coupon-text-box">';
-                        $content[] = '<div class="ays-survey-christmas-top-bundle-coupon-row">';
-                            $content[] = 'xmas20off';
-                        $content[] = '</div>';
-
-                        $content[] = '<div class="ays-survey-christmas-top-bundle-text-row">';
-                            $content[] = __( '20% Extra Discount Coupon', "survey-maker" );
-                        $content[] = '</div>';
-                    $content[] = '</div>';
-
-                    $content[] = '<div class="ays-survey-dicount-wrap-box ays-survey-dicount-wrap-button-box">';
-                        $content[] = sprintf('<a href="https://ays-pro.com/wordpress/survey-maker?utm_source=dashboard&utm_medium=survey-free&utm_campaign=christmas-sale-banner%s" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">', SURVEY_MAKER_VERSION);
-                            $content[] =  __( 'Get Your Deal', "survey-maker" );
-                        $content[] =  '</a>';
-                        $content[] = '<span class="ays-survey-dicount-one-time-text">';
-                            $content[] = __( "One-time payment", "survey-maker" );
-                        $content[] = '</span>';
-                    $content[] = '</div>';
-                $content[] = '</div>';
-            $content[] = '</div>';
-
-            $content = implode( '', $content );
-            echo $content;
-        }
-    }
-
-
-
-    // Black Friday
-    // public function ays_survey_black_friday_message($ishmar){
-    //     if($ishmar == 0 ){
-    //         $content = array();
-
-    //         $content[] = '<div id="ays-survey-dicount-black-friday-month-main" class="notice notice-success is-dismissible ays_chart_dicount_info">';
-    //             $content[] = '<div id="ays-survey-dicount-black-friday-month" class="ays_chart_dicount_month">';
-    //                 $content[] = '<div class="ays-survey-dicount-black-friday-box">';
-    //                     $content[] = '<div class="ays-survey-dicount-black-friday-wrap-box ays-survey-dicount-black-friday-wrap-box-80" style="width: 70%;">';
-    //                         $content[] = '<div class="ays-survey-dicount-black-friday-title-row">' . __( 'Limited Time', "survey-maker" ) .' '. '<a href="https://ays-pro.com/mega-bundle?utm_medium=survey-free&utm_campaign=black-friday-sale-banner&utm_source=dashboard" class="ays-survey-dicount-black-friday-button-sale" target="_blank">' . __( 'Sale', "chart-builder" ) . '</a>' . '</div>';
-    //                         $content[] = '<div class="ays-survey-dicount-black-friday-title-row">' . __( 'Mega bundle', "survey-maker" ) . ' (Quiz+Survey+Poll)!</div> ';
-    //                     $content[] = '</div>';
-
-    //                     $content[] = '<div class="ays-survey-dicount-black-friday-wrap-box ays-survey-dicount-black-friday-wrap-text-box">';
-    //                         $content[] = '<div class="ays-survey-dicount-black-friday-text-row">' . __( '50% off', "survey-maker" ) . '</div>';
-    //                     $content[] = '</div>';
-
-    //                     $content[] = '<div class="ays-survey-dicount-black-friday-wrap-box" style="width: 25%;">';
-    //                         $content[] = '<div id="ays-survey-countdown-main-container">';
-    //                             $content[] = '<div class="ays-survey-countdown-container">';
-    //                                 $content[] = '<div id="ays-survey-countdown" style="display: block;">';
-    //                                     $content[] = '<ul>';
-    //                                         $content[] = '<li><span id="ays-survey-countdown-days">0</span>' . __( 'Days', "survey-maker" ) . '</li>';
-    //                                         $content[] = '<li><span id="ays-survey-countdown-hours">0</span>' . __( 'Hours', "survey-maker" ) . '</li>';
-    //                                         $content[] = '<li><span id="ays-survey-countdown-minutes">0</span>' . __( 'Minutes', "survey-maker" ) . '</li>';
-    //                                         $content[] = '<li><span id="ays-survey-countdown-seconds">0</span>' . __( 'Seconds', "survey-maker" ) . '</li>';
-    //                                     $content[] = '</ul>';
-    //                                 $content[] = '</div>';
-    //                                 $content[] = '<div id="ays-survey-countdown-content" class="emoji" style="display: none;">';
-    //                                     $content[] = '<span>🚀</span>';
-    //                                     $content[] = '<span>⌛</span>';
-    //                                     $content[] = '<span>🔥</span>';
-    //                                     $content[] = '<span>💣</span>';
-    //                                 $content[] = '</div>';
-    //                             $content[] = '</div>';
-    //                         $content[] = '</div>';
-    //                     $content[] = '</div>';
-
-    //                     $content[] = '<div class="ays-survey-dicount-black-friday-wrap-box" style="width: 25%;">';
-    //                         $content[] = '<a href="https://ays-pro.com/mega-bundle?utm_medium=survey-free&utm_campaign=black-friday-sale-banner&utm_source=dashboard" class="ays-survey-dicount-black-friday-button-buy-now" target="_blank">' . __( 'Get Your Deal', "survey-maker" ) . '</a>';
-    //                     $content[] = '</div>';
-    //                 $content[] = '</div>';
-    //             $content[] = '</div>';
-
-    //             $content[] = '<div style="position: absolute;right: 0;bottom: 1px;"  class="ays-survey-dismiss-buttons-container-for-form-black-friday">';
-    //                 $content[] = '<form action="" method="POST">';
-    //                     $content[] = '<div id="ays-survey-dismiss-buttons-content">';
-    //                         if( current_user_can( 'manage_options' ) ){
-    //                             $content[] = '<button class="btn btn-link ays-button" name="ays_survey_sale_btn" style="height: 32px; margin-left: 0;padding-left: 0">Dismiss ad</button>';
-    //                             $content[] = wp_nonce_field( $this->plugin_name . '-sale-banner' ,  $this->plugin_name . '-sale-banner' );
-    //                         }
-    //                     $content[] = '</div>';
-    //                 $content[] = '</form>';
-    //             $content[] = '</div>';
-    //         $content[] = '</div>';
-
-    //         $content = implode( '', $content );
-
-    //         echo $content;
-    //     }
-    // }  
-
-    // Christmas banner
-    public static function ays_survey_christmas_message($ishmar){
-        if($ishmar == 0 ){
-            $content = array();
-
-            $content[] = '<div id="ays-survey-dicount-christmas-month-main" class="notice notice-success is-dismissible ays_survey_dicount_info">';
-                $content[] = '<div id="ays-survey-dicount-christmas-month" class="ays_survey_dicount_month">';
-                    $content[] = '<div class="ays-survey-dicount-christmas-box">';
-                        $content[] = '<div class="ays-survey-dicount-christmas-wrap-box ays-survey-dicount-christmas-wrap-box-80">';
-                            $content[] = '<div class="ays-survey-dicount-christmas-title-row">' . __( 'Limited Time', "survey-maker" ) .' '. '<a href="https://ays-pro.com/wordpress/survey-maker" class="ays-survey-dicount-christmas-button-sale" target="_blank">20%</a>' . ' SALE</div>';
-                            $content[] = '<div class="ays-survey-dicount-christmas-title-row">' . __( 'Survey Maker Plugin', "survey-maker" ) . '</div>';
-                        $content[] = '</div>';
-
-                            $content[] = '<div class="ays-survey-dicount-christmas-wrap-box" style="width: 25%;">';
-                                $content[] = '<div id="ays-survey-maker-countdown-main-container">';
-                                    $content[] = '<div class="ays-survey-countdown-container">';
-                                        $content[] = '<div id="ays-survey-countdown" style="display: block;">';
-                                            $content[] = '<ul>';
-                                                $content[] = '<li><span id="ays-survey-countdown-days"></span>' . __( 'Days', "survey-maker" ) . '</li>';
-                                                $content[] = '<li><span id="ays-survey-countdown-hours"></span>' . __( 'Hours', "survey-maker" ) . '</li>';
-                                                $content[] = '<li><span id="ays-survey-countdown-minutes"></span>' . __( 'Minutes', "survey-maker" ) . '</li>';
-                                                $content[] = '<li><span id="ays-survey-countdown-seconds"></span>' . __( 'Seconds', "survey-maker" ) . '</li>';
-                                            $content[] = '</ul>';
-                                        $content[] = '</div>';
-                                        $content[] = '<div id="ays-survey-countdown-content" class="emoji" style="display: none;">';
-                                            $content[] = '<span>🚀</span>';
-                                            $content[] = '<span>⌛</span>';
-                                            $content[] = '<span>🔥</span>';
-                                            $content[] = '<span>💣</span>';
-                                        $content[] = '</div>';
-                                    $content[] = '</div>';
-                                $content[] = '</div>';
-                            $content[] = '</div>';
-
-                        $content[] = '<div class="ays-survey-dicount-christmas-wrap-box" style="width: 25%;">';
-                            $content[] = '<a href="https://ays-pro.com/wordpress/survey-maker" class="ays-survey-dicount-christmas-button-buy-now" target="_blank">' . __( 'BUY NOW', "survey-maker" ) . '!</a>';
-                        $content[] = '</div>';
-                    $content[] = '</div>';
-                $content[] = '</div>';
-
-                $content[] = '<div style="position: absolute;right: 0;bottom: 1px;"  class="ays-survey-dismiss-buttons-container-for-form-christmas">';
-                    $content[] = '<form action="" method="POST">';
-                        $content[] = '<div id="ays-survey-dismiss-buttons-content-christmas">';
-                            $content[] = '<button class="btn btn-link ays-button-christmas" name="ays_survey_sale_btn" style="">' . __( 'Dismiss ad', "survey-maker" ) . '</button>';
-                        $content[] = '</div>';
-                    $content[] = '</form>';
-                $content[] = '</div>';
-            $content[] = '</div>';
-
-            $content = implode( '', $content );
-
-            echo $content;
-        }
-    }
-
-    public function ays_survey_add_survey_template() {
-        global $wpdb;
-
-        $template_file_name = (isset($_REQUEST['template_file_name']) && $_REQUEST['template_file_name'] != "") ? sanitize_text_field($_REQUEST['template_file_name'] ) : null;
-        
-        switch($template_file_name){
-            case 'customer-feedback-form':
-                $json = file_get_contents(SURVEY_MAKER_ADMIN_PATH . "/partials/surveys/templates/customer-feedback-form.json");
-            break;
-            case 'employee-satisfaction-survey':
-                $json = file_get_contents(SURVEY_MAKER_ADMIN_PATH . "/partials/surveys/templates/employee-satisfaction-survey.json");
-            break;
-            case 'event-evaluation-survey':
-                $json = file_get_contents(SURVEY_MAKER_ADMIN_PATH . "/partials/surveys/templates/event-evaluation-survey.json");
-            break;
-            case 'product-research-survey':
-                $json = file_get_contents(SURVEY_MAKER_ADMIN_PATH . "/partials/surveys/templates/product-research-survey.json");
-            break;
-            case 'restaurant-evaluation-survey':
-                $json = file_get_contents(SURVEY_MAKER_ADMIN_PATH . "/partials/surveys/templates/restaurant-evaluation-survey.json");
-            break;
-            case 'market-research-survey':
-                $json = file_get_contents(SURVEY_MAKER_ADMIN_PATH . "/partials/surveys/templates/market-research-survey.json");
-            break;
-            case 'brand-awareness-survey':
-                $json = file_get_contents(SURVEY_MAKER_ADMIN_PATH . "/partials/surveys/templates/brand-awareness-survey.json");
-            break;
-            case 'user-persona-survey':
-                $json = file_get_contents(SURVEY_MAKER_ADMIN_PATH . "/partials/surveys/templates/user-persona-survey.json");
-            break;
-        }
-        
-        $response = array();
-        $json = json_decode($json, true);
-        $json_key = isset($json['ays_survey_key']) ? $json['ays_survey_key'] : false;
-
-        if($json_key) {
-            $response = array(
-                'status' => true,
-                'data'   => $json
-            );
-            
-            echo json_encode( $response );
-            wp_die();
-        }else{
-             $response = array(
-                'status' => false
-            );
-            
-            echo json_encode( $response );
-            wp_die();  
-        }
-    }
-
-    // public static function ays_survey_spring_bundle_small_message($ishmar){
-    //     if($ishmar == 0 ){
-    //         $content = array();
-
-    //         $content[] = '<div id="ays-survey-dicount-month-main" class="notice notice-success is-dismissible ays_survey_dicount_info">';
-    //             $content[] = '<div id="ays-survey-dicount-month" class="ays_survey_dicount_month">';
-    //                 $content[] = '<a href="https://ays-pro.com/mega-bundle" target="_blank" class="ays-survey-sale-banner-link"><img src="' . SURVEY_MAKER_ADMIN_URL . '/images/mega_bundle_logo_box.png"></a>';
-
-    //                 $content[] = '<div class="ays-survey-dicount-wrap-box">';
-    //                     $content[] = '<p>';
-    //                         $content[] = '<strong>';
-    //                             $content[] = __( "Spring is here! <span class='ays-survey-dicount-wrap-color'>50%</span> SALE on <span><a href='https://ays-pro.com/mega-bundle' target='_blank' class='ays-survey-dicount-wrap-color ays-survey-dicount-wrap-text-decoration'>Mega Bundle</a></span><span style='display: block;'>Quiz + Survey + Poll</span>", SURVEY_MAKER_ADMIN_URL );
-    //                         $content[] = '</strong>';
-    //                     $content[] = '</p>';
-    //                 $content[] = '</div>';
-
-    //                 $content[] = '<div class="ays-survey-dicount-wrap-box">';
-
-    //                     $content[] = '<div id="ays-survey-countdown-main-container">';
-
-    //                         $content[] = '<form action="" method="POST" class="ays-survey-btn-form">';
-    //                             $content[] = '<button class="btn btn-link ays-button" name="ays_survey_sale_btn_small_spring" style="height: 32px; margin-left: 0;padding-left: 0">Dismiss ad</button>';
-    //                             $content[] = '<button class="btn btn-link ays-button" name="ays_survey_sale_btn_spring_small_for_two_months" style="height: 32px; padding-left: 0">Dismiss ad for 2 months</button>';
-    //                         $content[] = '</form>';
-
-    //                     $content[] = '</div>';
-                            
-    //                 $content[] = '</div>';
-
-    //                 $content[] = '<a href="https://ays-pro.com/mega-bundle" class="button button-primary ays-button" id="ays-button-top-buy-now" target="_blank">' . __( 'Buy Now !', SURVEY_MAKER_ADMIN_URL ) . '</a>';
-    //             $content[] = '</div>';
-    //         $content[] = '</div>';
-
-    //         $content = implode( '', $content );
-    //         echo $content;
-    //     }
-    // }
-
-    public function ays_live_preivew_content(){
-
-        $content = isset($_REQUEST['content']) && $_REQUEST['content'] != '' ? wp_kses_post( $_REQUEST['content'] ) : null;
-        if($content === null){
-            ob_end_clean();
-            $ob_get_clean = ob_get_clean();
-            echo json_encode(array(
-                'status' => false,
-            ));
-        }
-        // $content = Survey_Maker_Data::ays_autoembed( $content );
-        $content = stripslashes( wpautop( $content ) );
-        ob_end_clean();
-        $ob_get_clean = ob_get_clean();
-        echo json_encode(array(
-            'status' => true,
-            'content' => $content,
-        ));
-        wp_die();
-    }
-    
-	public function add_tabs() {
-		$screen = get_current_screen();
-	
-		if ( ! $screen) {
-			return;
-		}
-        
-        $title   = __( 'General Information:', "survey-maker");
-        $content_text = 'Get real-time feedback with the Survey Maker plugin. You are free to generate unlimited online surveys with unlimited questions and sections. Easily create your customer satisfaction surveys, employee engagement forms, market researches, event planning questionnaires with this plugin.
-                        <br><br>Increase users’ track to your WordPress website with the Survey Maker features. Build smarter surveys with LogicJump, advance your questionnaires with Conditional Results, earn money with Paid Surveys, generate leads super easily, get valuable feedback.';
-
-        $sidebar_content = '<p><strong>' . __( 'For more information:', "survey-maker") . '</strong></p>' .
-                            '<p>
-                                <a href="https://www.youtube.com/watch?v=Q1qi649acb0" target="_blank">' . __( 'YouTube video tutorials' , "survey-maker" ) . '</a>
-                            </p>' .
-                            '<p>
-                                <a href="https://ays-pro.com/wordpress-survey-maker-user-manual" target="_blank">' . __( 'Documentation', "survey-maker" ) . '</a>
-                            </p>' .
-                            '<p>
-                                <a href="https://ays-pro.com/wordpress/survey-maker" target="_blank">' . __( 'Survey Maker plugin pro version', "survey-maker" ) . '</a>
-                            </p>' .
-                            '<p>
-                                <a href="https://ays-demo.com/wordpress-survey-plugin-pro-demo/" target="_blank">' . __( 'Survey Maker plugin demo', "survey-maker" ) . '</a>
-                            </p>';
-
-        
-        $content =  '<h2>' . __( 'Survey Maker Information', "survey-maker") . '</h2>'
-                   .'<p>' .sprintf(__( '%s',  "survey-maker" ), $content_text).'</p>';
-
-        $help_tab_content = array(
-            'id'      => 'survey_maker_help_tab',
-            'title'   => $title,
-            'content' => $content
-        );
-        
-		$screen->add_help_tab($help_tab_content);
-
-		$screen->set_help_sidebar($sidebar_content);
-	}
-
-    public function get_next_or_prev_survey_by_id( $id, $type = "next" ) {
-        global $wpdb;
-
-        $surveys_table = esc_sql( $wpdb->prefix . "ayssurvey_surveys" );
-
-        $where = array();
-        $where_condition = "";
-
-        $id     = (isset( $id ) && $id != "" && absint($id) != 0) ? absint( sanitize_text_field( $id ) ) : null;
-        $type   = (isset( $type ) && $type != "") ? sanitize_text_field( $type ) : "next";
-
-        if ( is_null( $id ) || $id == 0 ) {
-            return null;
-        }
-
-        switch ( $type ) {
-            case 'prev':
-                $where[] = ' `id` < ' . $id . ' ORDER BY `id` DESC ';
-            break;
-            case 'next':
-            default:
-                $where[] = ' `id` > ' . $id;
-                break;
-        }
-
-        if( ! empty($where) ){
-            $where_condition = " WHERE " . implode( " AND ", $where );
-        }
-
-        $sql = "SELECT `id` FROM {$surveys_table} ". $where_condition ." LIMIT 1;";
-        $results = $wpdb->get_row( $sql, 'ARRAY_A' );
-
-        return $results;
-
-    }
-
-    public function ays_survey_update_banner_time(){
-
-        $date = time() + ( 3 * 24 * 60 * 60 ) + (int) ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS);
-        // $date = time() + ( 60 ) + (int) ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS); // for testing | 1 min
-        $next_3_days = date('M d, Y H:i:s', $date);
-
-        $ays_survey_banner_time = get_option('ays_survey_banner_time');
-
-        if ( !$ays_survey_banner_time || is_null( $ays_survey_banner_time ) ) {
-            update_option('ays_survey_banner_time', $next_3_days ); 
-        }
-
-        $get_ays_survey_banner_time = get_option('ays_survey_banner_time');
-
-        $val = 60*60*24*0.5; // half day
-        // $val = 60; // for testing | 1 min
-
-        $current_date = current_time( 'mysql' );
-        $date_diff = strtotime($current_date) - intval(strtotime($get_ays_survey_banner_time));
-
-        $days_diff = $date_diff / $val;
-        if(intval($days_diff) > 0 ){
-            update_option('ays_survey_banner_time', $next_3_days);
-        }
-
-        return $get_ays_survey_banner_time;
-    }
-
-    // public function ays_survey_subscribe_email(){
-    //     $subscribe_email   = isset($_REQUEST['email']) && $_REQUEST['email'] != "" ? sanitize_email($_REQUEST['email']) : "";
-    //     $subscribe_website = isset($_REQUEST['website']) && $_REQUEST['website'] != "" ? sanitize_url($_REQUEST['website']) : "";
-    //     // $url = "http://localhost/survey-grab-gift/";
-    //     $url = "https://ays-pro.com/add-on-email/survey-grab-gift/";
-    //     if($subscribe_email != "" && $subscribe_website != ''){
-    //         $current_date = date("Y-m-d");
-    //         $current_user_ip = Survey_Maker_Data::get_user_ip();
-    //         $send_request = wp_remote_post($url, array(
-    //             'headers'     => array("Content-Type: application/json; charset=UTF-8"),
-    //             'body'        => json_encode( array(
-    //                 "email"   => $subscribe_email,
-    //                 "website" => $subscribe_website,
-    //                 "user_ip" => $current_user_ip,
-    //                 "subscirbe_date" => $current_date
-    //             ) ),
-    //         ) );
-    //         $response = wp_remote_retrieve_body($send_request);
-    //         $response = json_decode($response, true);
-    //         if(isset($response) && is_array($response)){
-    //             $response_code = isset($response['code']) && $response['code'] != "" ? $response['code'] : "";
-    //             $response_message = isset($response['msg']) && $response['msg'] != "" ? $response['msg'] : "";
-    //             $response_status = $response_code > 0 ? true : false;
-    //             echo json_encode(array(
-    //                 "status" => $response_code,
-    //                 "message" => $response_message
-    //             ));
-    //             wp_die();
-    //         }       
-    //         else{
-    //             echo json_encode(array(
-    //                 "status" => false,
-    //                 "message" => "Something went wrong. Please try again"
-    //             ));
-    //             wp_die();
-    //         }
-    //     }
-    // }
-
 
 }

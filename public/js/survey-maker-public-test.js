@@ -34,12 +34,7 @@
         this.percentAnimate; //flag to prevent quick multi-click glitches
         this.explanationTimeout;
         this.confirmBeforeUnload = false;
-        // new added email pattern
-        this.emailValidatePattern = /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9._-]+\.\w{2,}$/;
-        // phone pattern
-        this.phoneValidatePattern = /^[0-9)(+ -]+$/;
-        // old email pattern(works slower)
-        // this.emailValidatePattern = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,})+$/;
+        this.emailValivatePattern = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,})+$/;
 
         this.init();
 
@@ -50,22 +45,17 @@
         var _this = this;
         _this.uniqueId = _this.$el.data('id');
 
+        if( _this.$el.hasClass( _this.htmlClassPrefix + 'blocked-content' ) ){
+            return false;
+        }
+
         if( typeof window.aysSurveyOptions != 'undefined' ){
             _this.dbOptions = JSON.parse( atob( window.aysSurveyOptions[ _this.uniqueId ] ) );
         }
         
-        if( _this.$el.hasClass( _this.htmlClassPrefix + 'blocked-content' ) ){
-            _this.blockedContent( true );
-            return false;
-        }
-
         _this.setup();
-        _this.blockedContent( false );
         _this.setEvents();
-
-        if(_this.dbOptions.survey_enable_survey_start_loader){
-            _this.$el.find('.ays-survey-wait-loading-loader').css("display" , "none");
-        }
+        // _this.blockedContent();
         // _this.share();
         _this.keydown();
     };
@@ -76,35 +66,14 @@
         _this.sectionsContainer = _this.$el.find('.' + _this.htmlClassPrefix + 'sections');
         _this.sections = _this.sectionsContainer.find('.' + _this.htmlClassPrefix + 'section');
 
-        _this.sections.first().addClass('active-section');
-
-		var questionTypeText = $(document).find('textarea.' + _this.htmlClassPrefix + 'question-input-textarea');
-		autosize(questionTypeText);
-
-		var questionTypeSelect = $(document).find('.' + _this.htmlClassPrefix + 'question-select');
-		
-        questionTypeSelect.each(function(){
-			$(this).aysDropdown({
-				duration: 150,
-				transition: 'scale'
-			});
-		});
-
-        if( _this.dbOptions.options ){
-            if( _this.dbOptions.options.survey_enable_info_autofill ){
-                var checkAutoFill = _this.dbOptions.options.survey_enable_info_autofill.length > 0 && _this.dbOptions.options.survey_enable_info_autofill == "on" ? true : false; 
-                if(checkAutoFill){
-                    var form = _this.$el.find('form');
-                    var data = form.serializeFormJSON();
-                    data.action    = _this.ajaxAction;
-                    data.function  = 'ays_survey_get_user_information';
-                    data.end_date  = _this.GetFullDateTime();
-                    data.unique_id = _this.uniqueId;
-                    data.nonce     = aysSurveyMakerAjaxPublic.autofill_nonce;
-                    _this.aysAutofillData(data , _this.$el);
-                }
+        _this.sections.each(function(i){
+            if(i == 0){
+                $(this).addClass('active-section');
+                return;
             }
-        }
+
+            $(this).css('display', 'none');
+        });
     }
 
     AysSurveyPlugin.prototype.setEvents = function(e) {
@@ -119,85 +88,15 @@
         });
         
         _this.$el.on('input', '.' + _this.htmlClassPrefix + 'answer-other-input', function(){
-            if( $(this).parents('.' + _this.htmlClassPrefix + 'question').data('type') == 'checkbox' ){
-                var checkedCount = $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer input[type="checkbox"][name^="' + _this.htmlClassPrefix + 'answers"]:checked').length;
-                var questionId   = $(this).parents('.' + _this.htmlClassPrefix + 'question').find('.' + _this.htmlClassPrefix + 'question-id').val();
-
-                questionId = parseInt( questionId );
-                var options = _this.dbOptions[ _this.dbOptionsPrefix + 'checkbox_options' ][questionId];
-                if(typeof options != "undefined"){
-                    if( options.enable_max_selection_count === true ){
-                        if( !(options.max_selection_count != null && (options.max_selection_count < checkedCount + 1)) ){                        
-                            $(this).parents('.' + _this.htmlClassPrefix + 'answer').find('.' + _this.htmlClassPrefix + 'answer-label-other input').prop('checked', true);
-                        }
-                    }
-                    else{
-                        $(this).parents('.' + _this.htmlClassPrefix + 'answer').find('.' + _this.htmlClassPrefix + 'answer-label-other input').prop('checked', true);
-                    }
-                }
-            }else{
-                $(this).parents('.' + _this.htmlClassPrefix + 'answer').find('.' + _this.htmlClassPrefix + 'answer-label-other input').prop('checked', true);
-            }
+            $(this).parents('.' + _this.htmlClassPrefix + 'answer').find('.' + _this.htmlClassPrefix + 'answer-label-other input').prop('checked', true);
             _this.confirmBeforeUnload = true;
         });
 
         _this.sectionsContainer.on('change', 'input[type="radio"][name^="' + _this.htmlClassPrefix + 'answers"]', function(){
-            var check_required = $(this).parents('.' + _this.htmlClassPrefix + 'question').data('required');
-            
-            if(!check_required){
-                $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer-clear-selection-container').addClass('in');
-                $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer-clear-selection-container').removeClass('out');
-                $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer-clear-selection-container').removeClass(_this.htmlClassPrefix + 'visibility-none');
-            }
+            $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer-clear-selection-container').addClass('in');
+            $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer-clear-selection-container').removeClass('out');
+            $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer-clear-selection-container').removeClass(_this.htmlClassPrefix + 'display-none');
             _this.confirmBeforeUnload = true;
-        });
-
-        _this.sectionsContainer.on('click', 'input[type="checkbox"][name^="' + _this.htmlClassPrefix + 'answers"]', function(){
-            var questionBox = $(this).parents('.' + _this.htmlClassPrefix + 'question');
-            var checkedCount = $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer input[type="checkbox"][name^="' + _this.htmlClassPrefix + 'answers"]:checked').length;
-            var allVotesCount = $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer input[type="checkbox"][name^="' + _this.htmlClassPrefix + 'answers"]').length;
-            var questionId = questionBox.find('.' + _this.htmlClassPrefix + 'question-id').val();
-            questionId = parseInt( questionId );
-            
-            
-            var options = _this.dbOptions[ _this.dbOptionsPrefix + 'checkbox_options' ][questionId];
-            var minVotes = options.min_selection_count;
-
-            var maxVotes = options.max_selection_count != null ? options.max_selection_count : 0;
-            if( options.enable_max_selection_count === true ){
-                var checkVotesCount = (maxVotes != null || minVotes != null) ? true : false;
-                if(checkVotesCount){
-                    if(maxVotes <= 0 ){
-                        maxVotes = allVotesCount;
-                    }
-                    if( maxVotes < checkedCount ){
-                        var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
-                        errorMessage += '<span>' + aysSurveyLangObj.maximumVotes + ' ' + maxVotes + '</span>';
-                        questionBox.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').html(errorMessage);
-                        
-                        questionBox.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').show();
-                        setTimeout(function() {
-                            questionBox.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').hide();
-                        }, 3000);
-                        return false;
-                    }
-                    if(minVotes > maxVotes){
-                        minVotes = maxVotes;
-                    }
-                    if(minVotes > allVotesCount){
-                        minVotes = allVotesCount;
-                    }
-                    if(minVotes <= checkedCount){
-                        questionBox.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').hide();
-                    }
-                    else{
-                        var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
-                        errorMessage += '<span>' + aysSurveyLangObj.minimumVotes + ' ' + minVotes + '</span>';
-                        questionBox.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').html(errorMessage);
-                        questionBox.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').show();
-                    }
-                }
-            }
         });
 
         _this.sectionsContainer.on('click', '.' + _this.htmlClassPrefix + 'answer-clear-selection-container .' + _this.htmlClassPrefix + 'button', function(){
@@ -205,95 +104,9 @@
             $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('input[type="radio"][name^="' + _this.htmlClassPrefix + 'answers"]').prop('checked', false);
             clearContainer.removeClass('in');
             clearContainer.addClass('out');
-
-            if( $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer-star').length > 0 ){
-                $(this).parents('.' + _this.htmlClassPrefix + 'question-answers').find('.' + _this.htmlClassPrefix + 'answer-star .' + _this.htmlClassPrefix + 'answer-label').each(function() {
-                    $(this).find('i').removeClass('fa-star').addClass('fa-star-o').removeAttr('style');
-                    $(this).removeClass('active-answer');
-                });
-            }
-
             setTimeout(function(){
-                clearContainer.addClass(_this.htmlClassPrefix + 'visibility-none');
+                clearContainer.addClass(_this.htmlClassPrefix + 'display-none');
             }, 200);
-        });
-
-        var active = false;
-        _this.$el.on('mouseout', '.' + _this.htmlClassPrefix + 'answer-star',function(){
-            var surveyColor = _this.dbOptions[ _this.dbOptionsPrefix + 'text_color' ];
-            var surveyActiveColor = _this.dbOptions[ _this.dbOptionsPrefix + 'color' ];
-            var allRateLabels = $(this).find('label');
-            
-            if($(this).find(".fa-star").length !== 0) {
-                active = true;
-            }
-
-            if (active) {   
-                var index = -1;
-                allRateLabels.each(function() {
-                    if ($(this).hasClass('active-answer')) {
-                        index = allRateLabels.index(this);
-                    }   
-                });
-                for (var i = 0; i < allRateLabels.length; i++) {
-                    if( _this.dbOptions[ _this.dbOptionsPrefix+'is_business'] ){
-                        if (i > index) {
-                            allRateLabels.eq(i).find('i').css('color','#ffffff');
-                        } else {
-                            allRateLabels.eq(i).find('i').css('color','#fc0');
-                        }
-                    }else{
-                        if (i > index) {
-                            allRateLabels.eq(i).find('i').removeClass('fa-star').addClass('fa-star-o');
-                        } else {
-                            allRateLabels.eq(i).find('i').removeClass('fa-star-o').addClass('fa-star');
-                        }
-                    }
-                }
-            }else{
-                allRateLabels.each(function() {
-                    if( _this.dbOptions[ _this.dbOptionsPrefix+'is_business'] ){
-                        $(this).find('i').css('color','#ffffff');
-                    }
-                    else{
-                        $(this).find('i').removeClass('fa-star').addClass('fa-star-o');
-                    }
-                });
-            }
-        });
-
-        _this.$el.on('click', '.' + _this.htmlClassPrefix + 'answer-star .'+ _this.htmlClassPrefix +'answer-label',function(){
-            $(this).parents('.' + _this.htmlClassPrefix + 'question').removeClass('ays-has-error');
-            $(this).parents('.' + _this.htmlClassPrefix + 'question').find('.' + _this.htmlClassPrefix + 'question-validation-error').html('');
-
-            $(this).parent().find('label').each(function() {
-                $(this).removeClass('active-answer');
-            });
-            $(this).addClass('active-answer');
-            active = true;
-        });
-
-        _this.$el.on('mouseover', '.'+ _this.htmlClassPrefix + 'answer-star .'+ _this.htmlClassPrefix +'answer-label',function(){
-            var surveyColor = _this.dbOptions[ _this.dbOptionsPrefix + 'color' ];
-            var allRateLabels = $(this).parent().find('label');
-            var index = allRateLabels.index(this);
-            allRateLabels.each(function() {
-                if( _this.dbOptions[ _this.dbOptionsPrefix+'is_business'] ){
-                    $(this).find('i').css('color','#ffffff');
-                }
-                else{
-                    $(this).find('i').removeClass('fa-star').addClass('fa-star-o');
-                }
-
-            });
-            for (var i = 0; i <= index; i++) {
-                if( _this.dbOptions[ _this.dbOptionsPrefix+'is_business'] ){
-                    allRateLabels.eq(i).find('i').css('color','#fc0');
-                }
-                else{                    
-                    allRateLabels.eq(i).find('i').removeClass('fa-star-o').addClass('fa-star');
-                }
-            }
         });
 
         if( _this.dbOptions[ _this.dbOptionsPrefix + 'enable_leave_page' ] ){
@@ -309,9 +122,9 @@
         _this.$el.on('input', '.' + _this.htmlClassPrefix + 'question-email-input', function(){
             $(this).parents('.' + _this.htmlClassPrefix + 'question').removeClass('ays-has-error');
             if($(this).val() != ''){
-                if (!(_this.emailValidatePattern.test($(this).val()))) {
+                if (!(_this.emailValivatePattern.test($(this).val()))) {
                     var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
-                    errorMessage += '<span>' + surveySanitizeSpecificContent(aysSurveyLangObj.emailValidationError) + '</span>';
+                    errorMessage += '<span>' + aysSurveyLangObj.emailValidationError + '</span>';
                     $(this).parents('.' + _this.htmlClassPrefix + 'question').addClass('ays-has-error');
                     $(this).parents('.' + _this.htmlClassPrefix + 'question').find('.' + _this.htmlClassPrefix + 'question-validation-error').html(errorMessage);
                     $(this).parents('.' + _this.htmlClassPrefix + 'question').find('.' + _this.htmlClassPrefix + 'question-validation-error').show();
@@ -326,69 +139,6 @@
                 $(this).parents('.' + _this.htmlClassPrefix + 'question').find('.' + _this.htmlClassPrefix + 'question-validation-error').html('');
             }
         });
-
-        _this.$el.on('click', '.' + _this.htmlClassPrefix + 'restart-button', function(){
-            window.location.reload();
-        });
-
-        // Social buttons
-        _this.$el.find(".ays-survey-share-btn").on("click" , function(e){
-            e.preventDefault();
-            var wWidth = 650,
-                wHeight = 450;
-            var windowOptions = 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,width='+wWidth+',height='+wHeight+',top='+(screen.height/2-wHeight/2)+',left='+(screen.width/2-wWidth/2);
-            window.open(this.href, "_blank", windowOptions);
-        });
-
-        // Survey full screen
-        _this.$el.find('.ays-survey-close-full-screen, .ays-survey-open-full-screen').on('click', function() {
-            _this.toggleFullscreen(_this.el);
-        });
-        _this.aysSurveyFullScreenDeactivateAll();
-
-        // Text limit character/word
-        _this.$el.find('textarea.ays-survey-check-word-limit, input.ays-survey-check-word-limit').on('keyup keypress', function(e) {
-            var currentQuestion = $(this).parents(".ays-survey-question");
-            var currentquestionId = currentQuestion.find('.' + _this.htmlClassPrefix + 'question-id').val();
-            var questionTextLimitOptions = _this.dbOptions[ _this.dbOptionsPrefix + 'text_limit_options' ][currentquestionId];
-            _this.aysSurveyCheckTextLimit(currentQuestion,questionTextLimitOptions,e,$(this));
-        });
-
-        // Number limit character/word
-        _this.$el.find('input.ays-survey-check-number-limit').on('keyup', function(e) {
-            var currentQuestion = $(this).parents(".ays-survey-question");
-            var currentquestionId = currentQuestion.find('.' + _this.htmlClassPrefix + 'question-id').val();
-            var questionTextLimitOptions = _this.dbOptions[ _this.dbOptionsPrefix + 'number_limit_options' ][currentquestionId];
-            _this.aysSurveyCheckNumberLimit(currentQuestion,questionTextLimitOptions,e,$(this));
-        });
-
-        // Number limit character/word, phone validation
-        _this.$el.find('input.ays-survey-is-phone-type').on('keypress', function(e) {
-            var theEvent = e || window.event;
-            var key = theEvent.keyCode || theEvent.which;
-            key = String.fromCharCode( key );
-            var checkingVal = _this.phoneValidatePattern.test(key);
-            if( !checkingVal ){
-                theEvent.returnValue = false;
-                if(theEvent.preventDefault) e.preventDefault();
-
-            }
-        });
-
-        _this.$el.find('.ays-survey-section .ays-survey-answer-label input[type="radio"],.ays-survey-detect-selected-question-dropdown').on('change' , function(){
-            _this.aysAutoNext($(this));
-        });
-        
-        _this.$el.on('change', 'input[type="date"][name^="' + _this.htmlClassPrefix + 'answers"]', function(){
-            
-            $(this).parents('.' + _this.htmlClassPrefix + 'question').removeClass('ays-has-error');
-            $(this).parents('.' + _this.htmlClassPrefix + 'question').find('.' + _this.htmlClassPrefix + 'question-validation-error').html('');
-
-            _this.confirmBeforeUnload = true;
-        });
-
-        _this.aysSurveyonTabPress();
-        
     }
 
     AysSurveyPlugin.prototype.start = function(e) {
@@ -452,99 +202,85 @@
         }
         _this.selects();
         _this.answersField();
+        console.log(this)
     };
 
     AysSurveyPlugin.prototype.startTime = function (e) {
         var _this = this;
         var $this = $(e.target);
         var thisStep = $this.parents('.step');
-        _this.$el.find('.ays-live-bar-wrap').css({'display': 'block'});
-        _this.$el.find('.ays-live-bar-percent').css({'display': 'inline-block'});
-        _this.$el.find('input.ays-start-date').val(_this.GetFullDateTime());
-        if (_this.dbOptions.enable_timer == 'on') {
-            _this.$el.find('div.ays-survey-timer').hide();
-            var timer = parseInt(_this.$el.find('div.ays-survey-timer').attr('data-timer'));
-            if (!isNaN(timer) && _this.dbOptions.timer !== undefined) {
-                if (_this.dbOptions.timer === timer && timer !== 0) {
-                    timer += 2;
-                    if (timer !== undefined) {
-                        _this.timer(timer, {
-                            isTimer: true,
-                            blockedContent: false,
-                            blockedElement: null,
-                        });
+        if (thisStep.next().find('.information_form').length === 0 ){
+            _this.$el.find('.ays-live-bar-wrap').css({'display': 'block'});
+            _this.$el.find('.ays-live-bar-percent').css({'display': 'inline-block'});
+            _this.$el.find('input.ays-start-date').val(_this.GetFullDateTime());
+            if (_this.dbOptions.enable_timer == 'on') {
+                _this.$el.find('div.ays-quiz-timer').hide(800);
+                var timer = parseInt(_this.$el.find('div.ays-quiz-timer').attr('data-timer'));
+                if (!isNaN(timer) && _this.dbOptions.timer !== undefined) {
+                    if (_this.dbOptions.timer === timer && timer !== 0) {
+                        timer += 2;
+                        if (timer !== undefined) {
+                            _this.timer(timer, {
+                                isTimer: true,
+                                blockedContent: false,
+                                blockedElement: null,
+                            });
+                        }
+                    } else {
+                        alert('Wanna cheat??');
+                        window.location.reload();
                     }
-                } else {
-                    alert('Wanna cheat??');
-                    window.location.reload();
                 }
+            } else {
+                thisStep.next().find('.information_form').find('.ays_next.action-button').on('click', function(){
+                    if($(this).parents('.step').find('.information_form').find('.ays_next.action-button').hasClass('ays_start_allow')){
+                        _this.startTime(e);
+                    }
+                });
             }
         }
     }
 
-    AysSurveyPlugin.prototype.timer = function(timer, args) {
-        if(typeof args == "undefined"){
-            args = {};
-        }
+    AysSurveyPlugin.prototype.timer = function(timer, args = {}) {
         var _this = this;
-        var addTime = 0;
-        if(timer >= 0){
-            addTime = (timer * 1000);
-        }
-        var countDownDate = new Date().getTime() + addTime;
+        var countDownDate = new Date().getTime() + (timer * 1000);
         var timeForShow;
-        if(addTime > 0){
-            var x = setInterval(function (){
-                var now = new Date().getTime();
-                var distance = countDownDate - Math.ceil(now/1000)*1000;
-                var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-                var seconds = Math.floor((distance % (1000 * 60)) / 1000);
-                if(hours <= 0){
-                    hours = null;
-                }else if (hours < 10) {
-                    hours = '0' + hours;
-                }
-                if (minutes < 10) {
-                    minutes = '0' + minutes;
-                }
-                if (seconds < 10) {
-                    seconds = '0' + seconds;
-                }
-                timeForShow = ((hours == null)? "" : (hours + ":")) + minutes + ":" + seconds;
-                if(distance <= 1000){
-                    timeForShow = ((hours == null) ? "" : "00:") + "00:00";
-                }else{
-                    timeForShow = timeForShow;
-                }
-                _this.$el.find('.' + _this.htmlClassPrefix + 'countdown-time').html(timeForShow);
-                if(_this.$el.find('.' + _this.htmlClassPrefix + 'countdown-time').length === 0){
-                    clearInterval(x);
-                }
+        var x = setInterval(function (){
+            var now = new Date().getTime();
+            var distance = countDownDate - Math.ceil(now/1000)*1000;
+            var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            var seconds = Math.floor((distance % (1000 * 60)) / 1000);
+            if(hours <= 0){
+                hours = null;
+            }else if (hours < 10) {
+                hours = '0' + hours;
+            }
+            if (minutes < 10) {
+                minutes = '0' + minutes;
+            }
+            if (seconds < 10) {
+                seconds = '0' + seconds;
+            }
+            timeForShow = ((hours == null)? "" : (hours + ":")) + minutes + ":" + seconds;
+            if(distance <= 1000){
+                timeForShow = ((hours == null) ? "" : "00:") + "00:00";
+            }else{
+                timeForShow = timeForShow;
+            }
+            _this.$el.find('.' + _this.htmlClassPrefix + 'countdown-time').html(timeForShow);
+            // _this.$el.find('.' + _this.htmlClassPrefix + 'countdown-time').show(500);
+            if(_this.$el.find('.' + _this.htmlClassPrefix + 'countdown-time').length === 0){
+                clearInterval(x);
+            }
 
-                if (distance <= 1000) {
-                    clearInterval(x);
-                    if(args.blockedContent){
-                        if(args.redirectNewTab){
-                            window.open( args.redirectUrl , "_blank");
-                        }
-                        else{
-                            window.location.assign( args.redirectUrl );
-                        }
-                    }
-                }
-            }, 1000);
-        }
-        else{
-            if(args.blockedContent){
-                if(args.redirectNewTab){
-                    window.open( args.redirectUrl , "_blank");
-                }
-                else{
+            if (distance <= 1000) {
+                clearInterval(x);
+                if(args.blockedContent){
                     window.location.assign( args.redirectUrl );
                 }
             }
-        }
+        }, 1000);
     };
 
     AysSurveyPlugin.prototype.ratingAvg = function() {
@@ -555,50 +291,26 @@
     AysSurveyPlugin.prototype.aysNext = function() {
         var _this = this;
         _this.$el.on('click', '.' + _this.htmlClassPrefix + 'next-button', function (e){
-            var currentPage = _this.$el.find("div.ays-survey-section.active-section").data("pageNumber") + 1;
             _this.confirmBeforeUnload = true;
             e.preventDefault();
             if (_this.animating) return false;
             _this.animating = true;
             if( _this.checkForm( $( e.target ) ) ){
+                // _this.actionLiveProgressBar($(e.target), 'next');
                 _this.activeStep($(e.target), 'next');
+
+                // _this.validateButtonsVisibility();
+
+                // _this.next_fs.find('.ays-text-input').trigger( "focus" );
+
+                // _this.aysAnimateStep(_this.$el.data('questEffect'), _this.current_fs, _this.next_fs);
                 _this.aysAnimateStep('fade', _this.current_fs, _this.next_fs);
 
                 _this.goTo();
-                if( _this.dbOptions.survey_cover_only_first_section && currentPage == 2){
-                    _this.$el.find(".ays-survey-cover-photo-title-wrap").css('height' , 'auto');
-                    _this.$el.find(".ays-survey-cover-photo-title-wrap").css('background-image' , 'unset');
-                }
-                var pageCount   = _this.$el.find("div.ays-survey-section:not(:last-child)").length;
-                var fillWidth   = (currentPage*100)/pageCount;
-                _this.$el.find("div.ays-survey-live-bar-fill").animate({'width': fillWidth+"%"}, 1000);
-                _this.$el.find("span.ays-survey-live-bar-changeable-text").text(currentPage);
-
+                // _this.goToTop();
             }else{
-                
+            //    alert('tutuz');
             }
-        });
-
-        _this.$el.on('click', '.' + _this.htmlClassPrefix + 'prev-button', function (e){
-            _this.confirmBeforeUnload = true;
-            e.preventDefault();
-            var currentPage = _this.$el.find("div.ays-survey-section.active-section").data("pageNumber") - 1;
-            var pageCount   = _this.$el.find("div.ays-survey-section:not(:last-child)").length;
-            var fillWidth   = (currentPage*100)/pageCount;
-            _this.$el.find("div.ays-survey-live-bar-fill").animate({'width': fillWidth+"%"}, 500);
-            _this.$el.find("span.ays-survey-live-bar-changeable-text").text(currentPage);
-            _this.current_fs.find('.' + _this.htmlClassPrefix + 'next-button').removeClass('display_none_important');
-            if (_this.animating) return false;
-            _this.animating = true;
-            if( _this.dbOptions.survey_cover_only_first_section && currentPage == 1){
-                _this.$el.find(".ays-survey-cover-photo-title-wrap").css('height' , _this.dbOptions.survey_cover_photo_height);
-                _this.$el.find(".ays-survey-cover-photo-title-wrap").css('background-image' , "url(" + (_this.dbOptions.survey_cover_photo) + ")");
-            }
-
-                _this.activeStep($(e.target), 'prev');
-                _this.aysAnimateStep('fade', _this.current_fs, _this.next_fs);
-
-                _this.goTo();
         });
     };
 
@@ -610,28 +322,73 @@
             e.preventDefault();
             _this.confirmBeforeUnload = false;
 
+            // if(_this.$el.find('.ays_music_sound').length !== 0){
+            //     _this.$el.find('.ays_music_sound').fadeOut();
+            //     setTimeout(function() {
+            //         audioVolumeOut(_this.$el.find('.ays_quiz_music').get(0));
+            //     },4000);
+            //     setTimeout(function() {
+            //         _this.$el.find('.ays_quiz_music').get(0).pause();
+            //     },6000);
+            // }
+            // if(_this.$el.find('audio').length > 0){
+            //     _this.$el.find('audio').each(function(e, el){
+            //         el.pause();
+            //     });
+            // }
+            // if(_this.$el.find('video').length > 0){
+            //     _this.$el.find('video').each(function(e, el){
+            //         el.pause();
+            //     });
+            // }
+            // _this.$el.find('.ays-live-bar-wrap').addClass('bounceOut');
+            // setTimeout(function () {
+            //     _this.$el.find('.ays-live-bar-wrap').css('display','none');
+            // },300);
+
             if( _this.checkForm( $( e.target ) ) ){
+
+
+                // var next_sibilings_count = $(this).parents('form').find('.ays_question_count_per_page').val();
+                // _this.$el.find('input[name^="ays_questions"]').attr('disabled', false);
+                // _this.$el.find('div.ays-quiz-timer').slideUp(500);
+                // if(_this.$el.find('div.ays-quiz-after-timer').hasClass('empty_after_timer_text')){
+                //     _this.$el.find('div.ays-quiz-timer').parent().slideUp(500);
+                // }
+
+                // _this.activeStep($(this), 'next');
+
+                // _this.next_fs = $(this).parents('.step').next();
+                // _this.current_fs = $(this).parents('.step');
+                // _this.next_fs.addClass('active-step');
+                // _this.current_fs.removeClass('active-step');
 
                 var form = _this.$el.find('form');
 
                 var data = form.serializeFormJSON();
-                
-                var surveyCurrentPageLink = form.find('input[name="ays_survey_curent_page_link"]').val();
+                // var questionsIds = data.ays_quiz_questions.split(',');
+
+                // for(var i = 0; i < questionsIds.length; i++){
+                //     if(! data['ays_questions[ays-question-'+questionsIds[i]+']']){
+                //         data['ays_questions[ays-question-'+questionsIds[i]+']'] = "";
+                //     }
+                // }
+
                 data.action = _this.ajaxAction;
                 data.function = 'ays_finish_survey';
                 data.end_date = _this.GetFullDateTime();
                 data.unique_id = _this.uniqueId;
-                data.survey_current_page_link = surveyCurrentPageLink;
 
 
                 var sections = _this.$el.find('.' + _this.htmlClassPrefix + 'sections > .' + _this.htmlClassPrefix + 'section:not(:last-child)');
+                // sections.hide(100);
                 setTimeout( function(){
                     sections.remove();
                 }, 100 );
 
-                _this.$el.find('.' + _this.htmlClassPrefix + 'sections > .' + _this.htmlClassPrefix + 'section.' + _this.htmlClassPrefix + 'results-content').show(150);
+                _this.$el.find('.' + _this.htmlClassPrefix + 'sections > .' + _this.htmlClassPrefix + 'section.' + _this.htmlClassPrefix + 'results-content').show();
 
-                var aysQuizLoader = form.find('div.ays-loader[data-role="loader"]');
+                var aysQuizLoader = form.find('div[data-role="loader"]');
                 aysQuizLoader.addClass(aysQuizLoader.data('class'));
                 aysQuizLoader.removeClass('ays-survey-loader');
 
@@ -640,6 +397,11 @@
                 }, 2000);
 
                 _this.goTo();
+                // if (parseInt(next_sibilings_count) > 0 && ($(this).parents('.step').attr('data-question-id') || $(this).parents('.step').next().attr('data-question-id'))) {
+                //     current_fs = $(this).parents('form').find('div[data-question-id]');
+                // }
+
+                // aysAnimateStep(ays_quiz_container.data('questEffect'), current_fs, next_fs);
             }
         });
     }
@@ -718,18 +480,9 @@
     }
 
     AysSurveyPlugin.prototype.goTo = function() {
-        var surveyAnimationTop;
-
-        if(this.dbOptions != 'undefined'){
-            surveyAnimationTop = (this.dbOptions.survey_animation_top && this.dbOptions.survey_animation_top != 0) ? parseInt(this.dbOptions.survey_animation_top) : 200;
-        }else{
-            surveyAnimationTop = 200;
-        }
-        if(this.dbOptions.survey_enable_animation_top){
-            $('html, body').animate({
-                scrollTop: this.$el.offset().top - surveyAnimationTop + 'px'
-            }, 'fast');
-        }
+        $('html, body').animate({
+            scrollTop: this.$el.offset().top - 200 + 'px'
+        }, 'fast');
         return this; // for chaining...
     }
 
@@ -859,14 +612,31 @@
                     current_fs.animate({opacity: 0}, {
                         step: function (now, mx) {
                             _this.opacity = 1 - now;
-                            current_fs.attr('style' , 'position: absolute !important;width: 100% !important;pointer-events: none !important;');
-                            next_fs.attr('style' , 'opacity: '+_this.opacity+' !important;position: relative !important;display: block !important;width: 100% !important;pointer-events: none !important;');
+                            current_fs.css({
+                                'position': 'absolute',
+                                'width': '100%',
+                                'pointer-events': 'none'
+                            });
+                            next_fs.css({
+                                'opacity': _this.opacity,
+                                'position':'relative',
+                                'display':'block',
+                                'pointer-events': 'none'
+                            });
                         },
                         duration: 500,
                         complete: function () {
                             current_fs.hide();
-                            current_fs.attr('style' , 'position: static !important;pointer-events: auto !important;');
-                            next_fs.attr('style' , 'display: block !important;position: relative !important;opacity: 1 !important;pointer-events: auto !important;');
+                            current_fs.css({
+                                'pointer-events': 'auto',
+                                'position': 'static'
+                            });
+                            next_fs.css({
+                                'display':'block',
+                                'position':'relative',
+                                'opacity': 1,
+                                'pointer-events': 'auto'
+                            });
                             _this.animating = false;
                         }
                     });
@@ -1069,15 +839,20 @@
         var requiredQuestions = section.find('[data-required="true"]');
         if ( requiredQuestions.length !== 0) {
             var empty_inputs = 0;
-            var errorQuestions = section.find('.ays-has-error');
             section.find('.ays-has-error').removeClass('ays-has-error');
             for (var i = 0; i < requiredQuestions.length; i++) {
                 var item = requiredQuestions.eq(i);
-                var checkMinVotes = requiredQuestions.eq(i).data('isMin');
-                if( item.data('type') == 'text' || item.data('type') == 'email' || item.data('type') == 'name' || item.data('type') == 'short_text' || item.data('type') == 'number' || item.data('type') == 'phone' || item.data('type') == 'date'){
-                    var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
+                if( item.data('type') == 'text' || item.data('type') == 'email' || item.data('type') == 'name' || item.data('type') == 'short_text' || item.data('type') == 'number' ){
                     if( item.find( '.' + _this.htmlClassPrefix + 'input' ).val() == '' ){
-                        errorMessage += '<span>' + _this.dbOptions.survey_required_questions_message + '</span>';
+                        var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
+                        errorMessage += '<span>' + aysSurveyLangObj.requiredError + '</span>';
+
+                        if( item.data('type') == 'email' ){
+                            if ( ! (_this.emailValivatePattern.test( item.find( '.' + _this.htmlClassPrefix + 'input' ).val() ) ) ) {
+                                errorMessage += '<span>' + aysSurveyLangObj.emailValidationError + '</span>';
+                            }
+                        }
+
                         item.addClass('ays-has-error');
                         item.find('.' + _this.htmlClassPrefix + 'question-validation-error').html(errorMessage);
                         item.find('.' + _this.htmlClassPrefix + 'question-validation-error').show();
@@ -1086,50 +861,14 @@
                         empty_inputs++;
                         break;
                     }else{
-                        if( item.data('type') == 'email' ){
-                            if ( ! (_this.emailValidatePattern.test( item.find( '.' + _this.htmlClassPrefix + 'input' ).val() ) ) ) {
-                                errorMessage += '<span>' + surveySanitizeSpecificContent(aysSurveyLangObj.emailValidationError) + '</span>';
-                                item.addClass('ays-has-error');
-                                item.find('.' + _this.htmlClassPrefix + 'question-validation-error').html(errorMessage);
-                                item.find('.' + _this.htmlClassPrefix + 'question-validation-error').show();
-                                _this.goToTop( item );
-                                item.find( '.' + _this.htmlClassPrefix + 'input' ).focus();
-                                empty_inputs++;
-                            }
-                        }else{
-                            if( item.data('type') != 'number' ){
-                                continue;
-                            }
-                        }
+                        continue;
                     }
                 }
 
-                var errorFlag = false;
-                var checker = false;
-                if ( item.data('type') == 'radio' || item.data('type') == 'checkbox' || item.data('type') == 'star' ) {
-                    var questionType = item.data('type') === 'star' ? 'radio' : item.data('type') || '';
-                    
-                    if(typeof checkMinVotes != 'undefined' && checkMinVotes){
-                        checker = _this.checkMinVotes(item);
-                        if(!checker){
-                            return false;
-                        }
-                    }
-                    if( item.find('input[type="'+ questionType +'"]:checked').length == 0 ){
-                        errorFlag = true;
-                    }
-
-                    if( item.find('.' + _this.htmlClassPrefix + 'answer-other-input').length != 0 && 
-                        item.find('.' + _this.htmlClassPrefix + 'answer-label-other > input[value="0"]:checked').length > 0 ){
-                        if( item.find('.' + _this.htmlClassPrefix + 'answer-other-input').val() == '' ){
-                            errorFlag = true;
-                            item.find('.' + _this.htmlClassPrefix + 'answer-other-input').focus();
-                        }
-                    }
-
-                    if( errorFlag ){
+                if ( item.data('type') == 'radio' || item.data('type') == 'checkbox' ) {
+                    if( item.find('input[type="'+ item.data('type') +'"]:checked').length == 0 ){
                         var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
-                        errorMessage += '<span>' + _this.dbOptions.survey_required_questions_message + '</span>';
+                        errorMessage += '<span>' + aysSurveyLangObj.requiredError + '</span>';
                         item.addClass('ays-has-error');
                         item.find('.' + _this.htmlClassPrefix + 'question-validation-error').html(errorMessage);
                         item.find('.' + _this.htmlClassPrefix + 'question-validation-error').show();
@@ -1142,9 +881,9 @@
                 }
 
                 if ( item.data('type') == 'select' ) {
-                    if( item.find('.' + _this.htmlClassPrefix + 'question-select').aysDropdown('get value') == '' ){
+                    if( item.find('.' + _this.htmlClassPrefix + 'question-select').dropdown('get value') == '' ){
                         var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
-                        errorMessage += '<span>' + _this.dbOptions.survey_required_questions_message + '</span>';
+                        errorMessage += '<span>' + aysSurveyLangObj.requiredError + '</span>';
                         item.addClass('ays-has-error');
                         item.find('.' + _this.htmlClassPrefix + 'question-validation-error').html(errorMessage);
                         item.find('.' + _this.htmlClassPrefix + 'question-validation-error').show();
@@ -1155,45 +894,16 @@
                         continue;
                     }
                 }
-
-                if( item.data('type') == 'number' ){
-                    var numberInput = item.find('input.ays-survey-check-number-limit');
-                    var currentQuestion = item;
-                    var currentquestionId = currentQuestion.find('.' + _this.htmlClassPrefix + 'question-id').val();
-                    var questionTextLimitOptions = _this.dbOptions[ _this.dbOptionsPrefix + 'number_limit_options' ][currentquestionId];
-                    _this.aysSurveyCheckNumberLimit(currentQuestion,questionTextLimitOptions,numberInput,$(numberInput));
-
-                    if( item.hasClass('ays-has-error') ){
-                        _this.goToTop( item );
-                        item.find( '.' + _this.htmlClassPrefix + 'input' ).focus();
-                        empty_inputs++;
-                        break;
-                    }else{
-                        continue;
-                    }
-                }
-
             }
-            
-            for (var i = 0; i < errorQuestions.length; i++) {
-                var item = errorQuestions.eq(i);
-                if( item.data('type') == 'email' ){
-                    if( ! (_this.emailValidatePattern.test( item.find( '.' + _this.htmlClassPrefix + 'input' ).val() ) ) ){
-                        var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
-                        errorMessage += '<span>' + surveySanitizeSpecificContent(aysSurveyLangObj.emailValidationError) + '</span>';
+            // if (!(/^\d+$/.test(button.parents('.step').find('input[name="ays_user_phone"]').val()))) {
+            //     if (button.parents('.step').find('input[name="ays_user_phone"]').attr('type') !== 'hidden') {
+            //         button.parents('.step').find('input[name="ays_user_phone"]').addClass('ays_red_border');
+            //         // button.parents('.step').find('input[name="ays_user_phone"]').addClass('animated');
+            //         // button.parents('.step').find('input[name="ays_user_phone"]').addClass('shake');
+            //         empty_inputs++;
+            //     }
 
-                        item.addClass('ays-has-error');
-                        item.find('.' + _this.htmlClassPrefix + 'question-validation-error').html(errorMessage);
-                        item.find('.' + _this.htmlClassPrefix + 'question-validation-error').show();
-                        _this.goToTop( item );
-                        item.find( '.' + _this.htmlClassPrefix + 'input' ).focus();
-                        empty_inputs++;
-                        break;
-                    }else{
-                        continue;
-                    }
-                }
-            }
+            // }
 
             if (empty_inputs !== 0) {
                 return false;
@@ -1201,97 +911,28 @@
                 return true;
             }
         }
-        else{
-            var empty_inputs = 0;
-            var errorQuestions = section.find('.ays-has-error');
-            for (var i = 0; i < errorQuestions.length; i++) {
-                var item = errorQuestions.eq(i);
-                if( item.data('type') == 'email' ){
-                    if( ! (_this.emailValidatePattern.test( item.find( '.' + _this.htmlClassPrefix + 'input' ).val() ) ) ){
-                        var errorMessage = '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
-                        errorMessage += '<span>' + surveySanitizeSpecificContent(aysSurveyLangObj.emailValidationError) + '</span>';
-
-                        item.addClass('ays-has-error');
-                        item.find('.' + _this.htmlClassPrefix + 'question-validation-error').html(errorMessage);
-                        item.find('.' + _this.htmlClassPrefix + 'question-validation-error').show();
-                        _this.goToTop( item );
-                        item.find( '.' + _this.htmlClassPrefix + 'input' ).focus();
-                        empty_inputs++;
-                        break;
-                    }else{
-                        continue;
-                    }
-                }
-                if( item.data('type') == 'number' ){
-                    if( item.hasClass('ays-has-error') ){
-                        _this.goToTop( item );
-                        item.find( '.' + _this.htmlClassPrefix + 'input' ).focus();
-                        empty_inputs++;
-                        break;
-                    }else{
-                        continue;
-                    }
-                }
-            }
-            var questions = section.find('.' + _this.htmlClassPrefix + 'question[data-is-min="true"]');
-            
-            if(questions.length > 0){
-                for(var i = 0; i < questions.length; i++){
-                   var checker =  _this.checkMinVotes(questions.eq(i));
-                   if(!checker){
-                       return false;
-                   }
-                }
-            }
-            if (empty_inputs !== 0) {
-                return false;
-            }else{
-                return true;
-            }
-
-        }
+        return true;
     }
 
-    AysSurveyPlugin.prototype.blockedContent = function( blocked ) {
+    AysSurveyPlugin.prototype.blockedContent = function() {
         var _this = this;
-
-        if( blocked ){
-            var blockedContent = _this.$el.hasClass( _this.htmlClassPrefix + 'blocked-content' );
-            if ( blockedContent ) {
-                var limitAttemptCount  = _this.dbOptions[ _this.dbOptionsPrefix + 'limit_users' ];
-                var redirectUrl = _this.dbOptions[ _this.dbOptionsPrefix + 'redirect_url' ];
-                if( limitAttemptCount && redirectUrl != ''){
-                    var redirectTimerHTML = '<div class="' + _this.htmlClassPrefix + 'redirect-timer ' + _this.htmlClassPrefix + 'countdown-timer">' + 
-                        aysSurveyLangObj.redirectAfter + ' <span class="' + _this.htmlClassPrefix + 'countdown-time">' +  _this.dbOptions[ _this.dbOptionsPrefix + 'redirect_delay_seconds' ]  + '</span>' +
-                    '</div>';
-                    
-                    _this.$el.find('.' + _this.htmlClassPrefix + 'section-header').prepend( $( redirectTimerHTML ) );
-
-                    var timer = _this.dbOptions[ _this.dbOptionsPrefix + 'redirect_delay' ] + 2;
-                    _this.timer( timer, {
-                        blockedContent: true,
-                        redirectUrl: _this.dbOptions[ _this.dbOptionsPrefix + 'redirect_url' ]
-                    });
+        var blockedContent = _this.$el.find('.ays_block_content');
+        if (blockedContent.length != 0) {
+            _this.$el.find('input.ays-start-date').val(GetFullDateTime());
+            var timer = parseInt(_this.$el.find('div.ays-quiz-timer').attr('data-timer'));
+            setTimeout(function(){
+                _this.$el.find('div.ays-quiz-timer').slideUp(500);
+                if (timer !== NaN) {
+                    timer += 2;
+                    if (timer !== undefined) {
+                        _this.timer(timer, {
+                            isTimer: false,
+                            blockedContent: true,
+                            blockedElement: _this.$el,
+                        });
+                    }
                 }
-            }
-        }
-
-        if( _this.$el.find('.ays_survey_login_form').length > 0 ){
-            var surveyLoginForm = _this.$el.find('.ays_survey_login_form');
-            var usernameInput = surveyLoginForm.find('input[type="text"]');
-            var passwordInput = surveyLoginForm.find('input[type="password"]');
-            var checkboxInput = surveyLoginForm.find('input[type="checkbox"]');
-            var submitInput = surveyLoginForm.find('input[type="submit"]');
-            _this.makeSurveyStyleInput( usernameInput );
-            _this.makeSurveyStyleInput( passwordInput );
-            _this.makeSurveyStyleSubmit( submitInput );
-            if( checkboxInput.length > 0 ){
-                _this.makeSurveyStyleCheckbox( checkboxInput );
-            }
-        }
-
-        if(_this.dbOptions[ _this.dbOptionsPrefix + 'enable_survey_start_loader' ]){
-            _this.$el.find('.ays-survey-wait-loading-loader').css("display" , "none");
+            }, 1000);
         }
     }
 
@@ -1699,96 +1340,6 @@
         });
     }
 
-    AysSurveyPlugin.prototype.makeSurveyStyleInput = function( input ) {
-        var _this = this;
-
-        var html = '<div class="' + _this.htmlClassPrefix + 'question-input-box">'+
-            '<div class="' + _this.htmlClassPrefix + 'input-underline"></div>'+
-            '<div class="' + _this.htmlClassPrefix + 'input-underline-animation"></div>'+
-        '</div>';
-        html = $( html );
-        
-        html.insertAfter( input );
-        
-        html.prepend( input );
-        
-        input.addClass( _this.htmlClassPrefix + 'input' );
-        input.addClass( _this.htmlClassPrefix + 'question-input' );
-    }
-
-    AysSurveyPlugin.prototype.makeSurveyStyleCheckbox = function( input ) {
-        var _this = this;
-
-        var html = '<div class="' + _this.htmlClassPrefix + 'answer-label-content">'+
-            '<div class="' + _this.htmlClassPrefix + 'answer-icon-content">'+
-                '<div class="' + _this.htmlClassPrefix + 'answer-icon-ink"></div>'+
-                '<div class="' + _this.htmlClassPrefix + 'answer-icon-content-1">'+
-                    '<div class="' + _this.htmlClassPrefix + 'answer-icon-content-2">'+
-                        '<div class="' + _this.htmlClassPrefix + 'answer-icon-content-3"></div>'+
-                    '</div>'+
-                '</div>'+
-            '</div>'+
-            '<span class=""></span>'+
-        '</div>';
-        html = $( html );
-        
-        var inputCheckboxLabel = input.parents('label');
-        var inputCheckbox = input;
-        
-        inputCheckboxLabel.addClass('ays-survey-answer-label');
-        html.find('span').text( inputCheckboxLabel.text() );
-        inputCheckboxLabel.text('');
-        input.remove();
-        inputCheckboxLabel.prepend( inputCheckbox );
-        html.insertAfter( inputCheckbox );
-    }
-
-    AysSurveyPlugin.prototype.makeSurveyStyleRadio = function( input ) {
-        var _this = this;
-
-        var html = '<div class="' + _this.htmlClassPrefix + 'answer-label-content">'+
-            '<div class="' + _this.htmlClassPrefix + 'answer-icon-content">'+
-                '<div class="' + _this.htmlClassPrefix + 'answer-icon-ink"></div>'+
-                '<div class="' + _this.htmlClassPrefix + 'answer-icon-content-1">'+
-                    '<div class="' + _this.htmlClassPrefix + 'answer-icon-content-2">'+
-                        '<div class="' + _this.htmlClassPrefix + 'answer-icon-content-3"></div>'+
-                    '</div>'+
-                '</div>'+
-            '</div>'+
-            '<span class=""></span>'+
-        '</div>';
-        html = $( html );
-        
-        var inputCheckboxLabel = input.parents('label');
-        var inputCheckbox = input;
-        
-        inputCheckboxLabel.addClass('ays-survey-answer-label');
-        html.find('span').text( inputCheckboxLabel.text() );
-        inputCheckboxLabel.text('');
-        input.remove();
-        inputCheckboxLabel.prepend( inputCheckbox );
-        html.insertAfter( inputCheckbox );
-    }
-
-    AysSurveyPlugin.prototype.makeSurveyStyleSubmit = function( input ) {
-        var _this = this;
-
-        var html = '<div class="' + _this.htmlClassPrefix + 'section-buttons">'+
-            '<div class="' + _this.htmlClassPrefix + 'section-button-container">'+
-                '<div class="' + _this.htmlClassPrefix + 'section-button-content">'+
-                '</div>'+
-            '</div>'+
-        '</div>';
-        html = $( html );
-        
-        html.insertAfter( input );
-        
-        html.find('.' + _this.htmlClassPrefix + 'section-button-content').append( input );
-
-        input.addClass('ays-survey-section-button');
-        input.removeClass('button button-primary');
-    }
-
 
     /**
      * @return {string}
@@ -1886,7 +1437,39 @@
         }
         currentFS.prev().css('display', 'flex');
         _this.aysAnimateStep(_this.$el.data('questEffect'), currentFS, currentFS.prev());
-        
+        // currentFS.animate({opacity: 0}, {
+        //     step: function(now, mx) {
+        //         options.scale = 1 - (1 - now) * 0.2;
+        //         options.left = (now * 50)+"%";
+        //         options.opacity = 1 - now;
+        //         currentFS.css({
+        //             'transform': 'scale('+options.scale+')',
+        //             'position': '',
+        //             'pointer-events': 'none'
+        //         });
+        //         currentFS.prev().css({
+        //             'left': options.left,
+        //             'opacity': options.opacity,
+        //             'pointer-events': 'none'
+        //         });
+        //     },
+        //     duration: 800,
+        //     complete: function(){
+        //         currentFS.hide();
+        //         currentFS.css({
+        //             'opacity': '1',
+        //             'pointer-events': 'auto',
+        //         });
+        //         currentFS.prev().css({
+        //             'transform': 'scale(1)',
+        //             'position': 'relative',
+        //             'opacity': '1',
+        //             'pointer-events': 'auto'
+        //         });
+        //         options.animating = false;
+        //     },
+        //     easing: 'easeInOutBack'
+        // });
         if(_this.dbOptions.enable_correction == 'on'){
             if(currentFS.prev().find('input:checked').length > 0){
                 currentFS.prev().find('.ays-field input').attr('disabled', 'disabled');
@@ -1923,78 +1506,29 @@
     AysSurveyPlugin.prototype.doSurveyResult = function( response ){
         var _this = this;
         if( response.status ){
+            // var formResultsContainer = _this.$el.find('.' + _this.htmlClassPrefix + 'results-content');
             var formResults = _this.$el.find('.' + _this.htmlClassPrefix + 'thank-you-page');
             if (_this.$el.hasClass('enable_questions_result')) {
 
             }
 
-            var aysQuizLoader = _this.$el.find('div.ays-loader[data-role="loader"]');
+            var aysQuizLoader = _this.$el.find('div[data-role="loader"]');
             aysQuizLoader.addClass('ays-survey-loader');
             aysQuizLoader.removeClass(aysQuizLoader.data('class'));
-            _this.$el.find('.ays-survey-loader-with-text').hide();
-            _this.$el.find('.ays-survey-loader-with-custom-gif').hide();
+
             if( response.message ){
                 formResults.prepend( $( '<div>' + response.message + '</div>' ) );
             }
-
-            if( response.socialHeading ){
-                _this.$el.find(".ays-survey-social-shares-heading").append(response.socialHeading);
-            }
-
+            
             if( _this.dbOptions[ _this.dbOptionsPrefix + 'redirect_after_submit' ] ){
-                if(!( _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_delay' ] )){
-                     _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_delay' ] = 0;
-                }
-                
-                if( parseInt( _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_delay' ] ) > 0 ){
-                    if( _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_url' ] != '' ){
-                        var redirectAfterSubmitTimerHTML = '<div class="' + _this.htmlClassPrefix + 'redirect-timer ' + _this.htmlClassPrefix + 'countdown-timer">' + 
-                            aysSurveyLangObj.redirectAfter + ' <span class="' + _this.htmlClassPrefix + 'countdown-time">' + _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_seconds' ] + '</span>' +
-                        '</div>';
-                        formResults.prepend( $( redirectAfterSubmitTimerHTML ) );
-                        var timer = parseInt( _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_delay' ] ) + 2;
-                        _this.timer( timer,  {
-                            blockedContent: true,
-                            redirectUrl: _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_url' ],
-                            redirectNewTab: _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_new_tab' ]
-                        });
-                    }
-                }
-                else{
-
-                    _this.timer( timer,  {
-                        blockedContent: true,
-                        redirectUrl: _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_url' ],
-                        redirectNewTab: _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_new_tab' ]
-                    });
-                }
-            }
-
-            var popupContainer = _this.$el.parents('.ays-survey-popup-survey-window');
-            if(typeof popupContainer != 'undefined' && popupContainer.length > 0){
-                var dataClosePopup = popupContainer.attr('data-close-popup');
-                if(typeof dataClosePopup != 'undefined' && dataClosePopup == 'true'){
-                    var dataClosePopupDelay = popupContainer.attr('data-close-popup-delay');
-                    if(typeof dataClosePopupDelay != 'undefined' && dataClosePopupDelay){
-                        var popupCloseButton = popupContainer.find('.ays-survey-popup-btn-close');
-                        popupCloseButton.addClass('ays-survey-popup-btn-close-timer');                        
-                        var dataClosePopupDelayCount = +dataClosePopupDelay;
-                        if(dataClosePopupDelay > 0){
-                            var popupCloser = setInterval(function(){
-                                popupCloseButton.text(dataClosePopupDelayCount);
-                                dataClosePopupDelayCount--;
-                                if(dataClosePopupDelayCount < 0){
-                                    clearInterval(popupCloser);
-                                    popupCloseButton.trigger('click');
-                                }
-                            }, 1000);
-                        }else{
-                            setInterval(function(){
-                                popupCloseButton.trigger('click');
-                            }, 1000);
-                        }
-                    }
-                }
+                var redirectAfterSubmitTimerHTML = '<div class="' + _this.htmlClassPrefix + 'redirect-timer ' + _this.htmlClassPrefix + 'countdown-timer">' + 
+                    aysSurveyLangObj.redirectAfter + ' <span class="' + _this.htmlClassPrefix + 'countdown-time">' + _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_seconds' ] + '</span>' +
+                '</div>';
+                formResults.prepend( $( redirectAfterSubmitTimerHTML ) );
+                _this.timer( _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_delay' ],  {
+                    blockedContent: true,
+                    redirectUrl: _this.dbOptions[ _this.dbOptionsPrefix + 'submit_redirect_url' ]
+                });
             }
 
             formResults.css({'display':'block'});
@@ -2022,364 +1556,6 @@
         });
     }
 
-    AysSurveyPlugin.prototype.aysAutofillData = function (data, currentEl){
-        $.ajax({
-            url: window.aysSurveyMakerAjaxPublic.ajaxUrl,
-            method: 'post',
-            dataType: 'json',
-            data: data,
-            success: function (response) {
-                if(response !== null){
-                    if( response.data ){
-                        currentEl.find(".ays-survey-question[data-type='name'] input.ays-survey-question-input").val(response.data.display_name);
-                        currentEl.find(".ays-survey-question[data-type='email'] input.ays-survey-question-email-input").val(response.data.user_email);
-                    }
-                } //:last-of-type
-            }
-        });
-    }
-
-    AysSurveyPlugin.prototype.checkMinVotes = function( item ){
-        var _this = this;
-        var options;
-        var questionId = item.find('.' + _this.htmlClassPrefix + 'question-id').val();
-        options = _this.dbOptions[ _this.dbOptionsPrefix + 'checkbox_options' ][questionId];
-        if(options.enable_max_selection_count){
-            var allVotesCount = item.find('.' + _this.htmlClassPrefix + 'answer input[type="checkbox"][name^="' + _this.htmlClassPrefix + 'answers"]').length;
-            var checkedCount = item.find('.' + _this.htmlClassPrefix + 'answer input[type="checkbox"][name^="' + _this.htmlClassPrefix + 'answers"]:checked').length;
-            var MinVotes = options.min_selection_count;
-            var MaxVotes = options.max_selection_count;
-            if(MinVotes > MaxVotes){
-                MinVotes = MaxVotes;
-            }
-            if(MinVotes > allVotesCount){
-                MinVotes = allVotesCount;
-            }
-            var errorMessage = '';
-            if(MinVotes <= checkedCount){
-                item.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').hide();
-            }
-            if(MinVotes > checkedCount){
-                errorMessage += '<img src="' + aysSurveyMakerAjaxPublic.warningIcon + '" alt="error">';
-                errorMessage += '<span>' + aysSurveyLangObj.minimumVotes + ' ' + MinVotes + '</span>';
-                item.addClass('ays-has-error');
-                item.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').html(errorMessage);
-                item.find('.' + _this.htmlClassPrefix + 'votes-count-validation-error').show();
-                _this.goToTop( item );
-                return false;
-            }
-            else{
-                return true;
-            }
-        }
-        return true;
-    }
-
-    AysSurveyPlugin.prototype.toggleFullscreen = function (elem) {
-        var _this = this;
-        elem = elem || document.documentElement;
-        if (!document.fullscreenElement && !document.mozFullScreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) {
-            _this.aysSurveyFullScreenActivate( elem );
-            _this.aysSurveyFullScreenWindowActivator( elem );
-        }else{
-            _this.aysSurveyFullScreenDeactivate( elem );
-            _this.aysSurveyFullScreenWindowDeactivator();
-        }
-    }
-
-    AysSurveyPlugin.prototype.aysSurveyFullScreenActivate = function (elem) {
-        $(elem).css({'background-color':'#fff'});
-        $(elem).find('.ays-survey-full-screen-mode .ays-survey-close-full-screen').css({'display':'inline'});
-        $(elem).find('.ays-survey-full-screen-mode .ays-survey-open-full-screen').css('display','none');
-        $(elem).find('.ays-survey-full-screen-mode').css({'padding-right':'15px'});
-        $(elem).css({'overflow':'auto'});
-    }
-
-    AysSurveyPlugin.prototype.aysSurveyFullScreenDeactivate = function (elem) {
-        $(elem).css({'background-color':'initial'});
-        $(elem).find('.ays-survey-full-screen-mode .ays-survey-open-full-screen').css({'display':'inline'});
-        $(elem).find('.ays-survey-full-screen-mode .ays-survey-close-full-screen').css('display','none');        
-        $(elem).find('.ays-survey-full-screen-mode').css({'padding-right':'0'});
-        $(elem).css({'overflow':'initial'});
-    }
-
-    AysSurveyPlugin.prototype.aysSurveyFullScreenDeactivateAll = function (elem) {
-        var _this = this;
-        document.addEventListener('fullscreenchange', function(event) {
-            if (!document.fullscreenElement) {
-                var eventTarget = event.target;
-                if( $( eventTarget ).hasClass('ays-survey-container') ){
-                    _this.aysSurveyFullScreenDeactivate( eventTarget );
-                }
-            }
-        }, false);
-    }
-
-    AysSurveyPlugin.prototype.aysSurveyFullScreenWindowActivator = function (elem) {
-        if (elem.requestFullscreen) {
-            elem.requestFullscreen();
-        }else if (elem.msRequestFullscreen) {
-            elem.msRequestFullscreen();
-        }else if (elem.mozRequestFullScreen) {
-            elem.mozRequestFullScreen();
-        }else if (elem.webkitRequestFullscreen) {
-            elem.webkitRequestFullscreen(Element.ALLOW_KEYBOARD_INPUT);
-        }
-    }
-
-    AysSurveyPlugin.prototype.aysSurveyFullScreenWindowDeactivator = function () {
-        if(document.exitFullscreen) {
-            document.exitFullscreen();
-        }else if (document.msExitFullscreen) {
-            document.msExitFullscreen();
-        }else if (document.mozCancelFullScreen) {
-            document.mozCancelFullScreen();
-        }else if (document.webkitExitFullscreen) {
-            document.webkitExitFullscreen();
-        }
-    }
-
-    AysSurveyPlugin.prototype.aysSurveyCheckTextLimit = function(question, options,e,current) {
-        var $this = current;
-        var _this = this;
-        var box = question.find('.ays-survey-question-text-message');
-        var questionTextMessage = question.find('.ays-survey-question-text-message-span');
-        // Maximum length of a text field
-        var enable_question_text_max_length = (options.enable_word_limitation && options.enable_word_limitation != "") ? options.enable_word_limitation : false;
-        // Length
-        var question_text_max_length = (options.limit_length && options.limit_length != "") ? parseInt(options.limit_length) : '';
-        // Limit by
-        var question_limit_text_type = (options.limit_by && options.limit_by != "") ? options.limit_by : '';
-        // Show word/character counter
-        var question_enable_text_message = (options.limit_counter && options.limit_counter != '') ? options.limit_counter : false;
-
-        var remainder = '';
-        if(question_text_max_length != '' && question_text_max_length != 0){
-            switch ( question_limit_text_type ) {
-                case 'char':
-                    var tval = $this.val();
-                    var tlength = tval.length;
-                    var set = question_text_max_length;
-                    var remain = parseInt(set - tlength);
-                    if (remain <= 0 && e.which !== 0 && e.charCode !== 0) {
-                        $this.val((tval).substring(0, tlength - 1));
-                    }
-                    if (e.type=="keyup") {
-                        var tval = $this.val().trim();
-                        if(tval.length > 0 && tval != null){
-                            var wordsLength = $this[0].value.split('').length;
-                            if (wordsLength > question_text_max_length) {
-                                var trimmed = tval.split('', question_text_max_length).join("");
-                                $this.val(trimmed);
-                            }
-                        }
-                    }
-                    remainder = remain;
-                    break;
-                case 'word':
-                    if (e.type=="keyup") {
-                        var tval = $this.val().trim();
-                        if(tval.length > 0 && tval != null){
-                            var wordsLength = $this[0].value.match(/\S+/g).length;
-                            if (wordsLength > question_text_max_length) {
-                                var trimmed = tval.split(/\s+/, question_text_max_length).join(" ");
-                                $this.val(trimmed + " ");
-                            }
-                            remainder = question_text_max_length - wordsLength;
-                        }
-                    }
-                    break;
-                default:
-                    break;
-            }
-            if (e.type=="keyup") {
-                if ( question_enable_text_message ) {
-                    if(question_text_max_length != '' && question_text_max_length != 0){
-                        if (remainder <= 0) {
-                            remainder = 0;
-                            if (! box.hasClass(_this.htmlClassPrefix + ' question-text-error-message') ) {
-                                box.addClass(_this.htmlClassPrefix + 'question-text-error-message')
-                            }
-                        }else{
-                            if ( box.hasClass(_this.htmlClassPrefix + 'question-text-error-message') ) {
-                                box.removeClass(_this.htmlClassPrefix + 'question-text-error-message')
-                            }
-                        }
-                        if (tval.length == 0 || tval == null) {
-                            if ( box.hasClass(_this.htmlClassPrefix + 'question-text-error-message') ) {
-                                box.removeClass(_this.htmlClassPrefix + 'question-text-error-message')
-                            }
-                            remainder = question_text_max_length;
-                        }
-
-                        questionTextMessage.html( remainder );
-                    }
-                }
-            }
-        }
-    }
-    
-    AysSurveyPlugin.prototype.aysSurveyCheckNumberLimit = function(question, options,e,current) {
-        var $this = current;
-        var _this = this;
-        var errorBox = question.find('.ays-survey-number-limit-message-box');
-        question.removeClass('ays-has-error');
-        errorBox.hide();
-        var limitBox = question.find('.ays-survey-question-text-message');
-        var questionTextMessage = question.find('.ays-survey-question-text-message-span');
-        // Enable Limitation
-        var enableQuestionLimit = (options.enable_number_limitation && options.enable_number_limitation != "") ? options.enable_number_limitation : false;
-        // Min Value
-        var questionTextMinValue = (options.number_min_selection && options.number_min_selection != "") ? parseInt(options.number_min_selection) : '';
-        // Max Value
-        var questionTextMaxValue = (options.number_max_selection && options.number_max_selection != "") ? parseInt(options.number_max_selection) : '';
-        // Show error message
-        var enableTextMessage = (options.enable_number_error_message && options.enable_number_error_message != '') ? options.enable_number_error_message : false;
-        // Max Length
-        var questionTextMaxLength = (options.number_limit_length && options.number_limit_length != "") ? parseInt(options.number_limit_length) : '';
-        // Show char length
-        var questionEnableTextMessage = (options.enable_number_limit_counter && options.enable_number_limit_counter != '') ? options.enable_number_limit_counter : false;
-        if(questionTextMinValue >= questionTextMaxValue){
-            questionTextMaxValue = questionTextMinValue;
-        }
-        if(enableQuestionLimit){
-            var remainder = '';
-            var showErrorMessage = 0;
-            if(questionTextMaxLength != '' && questionTextMaxLength != 0){
-                var tval = $this.val();
-                var tlength = tval.length;
-                var set = questionTextMaxLength;
-                var remain = parseInt(set - tlength);
-                // if (remain <= 0 && e.which !== 0 && e.charCode !== 0) {
-                //     $this.val((tval).substring(0, tlength - 1));
-                // }
-                // if (e.type=="keyup") {
-                    var tval = $this.val().trim();
-                    if(tval.length > 0 && tval != null){
-                        
-                        var wordsLength = $this[0].value.split('').length;
-                        if (wordsLength > questionTextMaxLength) {
-                            // var trimmed = tval.split('', questionTextMaxLength).join("");
-                            // $this.val(trimmed);
-                            question.addClass('ays-has-error');
-                        }
-                    }
-                // }
-                remainder = remain;
-            }
-            var enteredValue = $this.val().trim();
-            var inputValue = parseInt( enteredValue );
-
-            // Check if min value exists and min value not 0
-            if(questionTextMinValue != '' && questionTextMinValue != 0){
-                if( ! isNaN(inputValue) ){
-                    // if (e.type=="keyup") {
-                        if ( inputValue < questionTextMinValue ) {
-                            // $this.val(questionTextMinValue);
-                            showErrorMessage++;
-                            question.addClass('ays-has-error');
-                        }
-                    // }
-                }
-            }
-
-            // Check if min value exists and max value not 0
-            if(questionTextMaxValue != '' && questionTextMaxValue != 0){
-                // if (e.type=="keyup") {
-                    if ( inputValue > questionTextMaxValue ) {
-                        // $this.val(questionTextMaxValue);
-                        showErrorMessage++;
-                        question.addClass('ays-has-error');
-                    }
-                // }
-            }
-
-            // Check if min value exists and min value <= 0
-            if(questionTextMaxValue != '' && questionTextMinValue <= 0){
-                if( ! isNaN(inputValue) ){
-                    // if (e.type=="keyup") {
-                        if ( inputValue < questionTextMinValue ) {
-                            // $this.val(questionTextMinValue);
-                            showErrorMessage++;
-                            question.addClass('ays-has-error');
-                        }
-                    // }
-                }
-            }
-            // if (e.type=="keyup") {
-                if ( questionEnableTextMessage ) {
-                    if(questionTextMaxLength != '' && questionTextMaxLength != 0){
-                        if (remainder <= 0) {
-                            remainder = 0;
-                            if (! limitBox.hasClass(_this.htmlClassPrefix + 'question-text-error-message') ) {
-                                limitBox.addClass(_this.htmlClassPrefix + 'question-text-error-message')
-                            }
-                        }else{
-                            if ( limitBox.hasClass(_this.htmlClassPrefix + 'question-text-error-message') ) {
-                                limitBox.removeClass(_this.htmlClassPrefix + 'question-text-error-message')
-                            }
-                        }
-                        if (tval.length == 0 || tval == null) {
-                            if ( limitBox.hasClass(_this.htmlClassPrefix + 'question-text-error-message') ) {
-                                limitBox.removeClass(_this.htmlClassPrefix + 'question-text-error-message')
-                            }
-                            remainder = questionTextMaxLength;
-                        }
-
-                        questionTextMessage.html( remainder );
-                    }
-                }
-            // }
-            if(enableTextMessage && showErrorMessage > 0){
-                errorBox.show();
-            }
-            
-        }
-    }
-    
-    AysSurveyPlugin.prototype.aysSurveyonTabPress = function() {
-        var _this = this;
-        _this.$el.on('keydown', (e) => {
-            var selectedBox = $(e.target);
-            if( !selectedBox.hasClass( 'ays-survey-answer-text-inputs' ) ){
-                if (e.keyCode === 32) {  
-                    e.preventDefault();
-                    if(selectedBox.hasClass('ays-survey-section-button-container')){
-                        selectedBox.find('.ays-survey-section-button').trigger("click");
-                    }
-                    else{
-                        selectedBox.trigger("click");
-                    }
-                }
-            }
-        });
-    }
-    
-    AysSurveyPlugin.prototype.aysAutoNext = function(button) {
-        var _this = this;
-        var checkedRadiosCount = 0;
-        var activeSection = button.parents('.ays-survey-section.active-section');
-
-        var sectionQuestions = activeSection.find('.ays-survey-section-questions .ays-survey-question');
-        var sectionQuestionsCount = sectionQuestions.length;
-
-        var checkedRadios = sectionQuestions.find('input[type="radio"]:checked');
-        checkedRadiosCount += checkedRadios.length;
-    
-        var changedDropdown = sectionQuestions.find('input.ays-survey-detect-selected-question-dropdown');
-  
-        changedDropdown.each(function() {
-            if ($(this).val().trim() !== '') {
-                checkedRadiosCount++;
-            }
-        });
-    
-        var nextButton = activeSection.find('.' + _this.htmlClassPrefix + 'next-button');
-        if((checkedRadiosCount >= sectionQuestionsCount) && nextButton.hasClass('display_none_important')){
-            nextButton.trigger('click');
-        }
-    }
-    
     /**
      * @return {string}
      */
@@ -2408,23 +1584,6 @@
         } else {
             return false;
         }
-    }
-
-    function surveySanitizeSpecificContent(content) {
-        // Pattern to match <script> tags and dangerous attributes
-        const pattern = /<script.*?>.*?<\/script>|<[^>]+(?:\bon\w+\s*=|attributeName\s*=)[^>]*>/gis;
-    
-        // Replace matched patterns with escaped HTML entities
-        return content.replace(pattern, match => 
-            match.replace(/[<>&"'`]/g, char => ({
-                '<': '&lt;',
-                '>': '&gt;',
-                '&': '&amp;',
-                '"': '&quot;',
-                "'": '&#39;',
-                '`': '&#96;'
-            })[char] || char)
-        );
     }
 
 

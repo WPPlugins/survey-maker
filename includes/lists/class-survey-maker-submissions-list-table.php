@@ -2,14 +2,12 @@
 ob_start();
 class Submissions_List_Table extends WP_List_Table {
     private $plugin_name;
-    private $title_length;
     /** Class constructor */
     public function __construct($plugin_name) {
         $this->plugin_name = $plugin_name;
-        $this->title_length = Survey_Maker_Data::get_listtables_title_length('submissions');
         parent::__construct( array(
-            'singular' => __( 'Submissions', "survey-maker" ), //singular name of the listed records
-            'plural'   => __( 'Submissions', "survey-maker" ), //plural name of the listed records
+            'singular' => __( 'Submissions', $this->plugin_name ), //singular name of the listed records
+            'plural'   => __( 'Submissions', $this->plugin_name ), //plural name of the listed records
             'ajax'     => false //does this table support ajax?
         ) );
         add_action( 'admin_notices', array( $this, 'submissions_notices' ) );
@@ -39,44 +37,11 @@ class Submissions_List_Table extends WP_List_Table {
     public function extra_tablenav( $which ){
         global $wpdb;
         
-        $titles_sql = "SELECT s.title, s.id
-                       FROM " .$wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "survey_categories AS s
-                       WHERE s.status = 'published'";
-        $cat_titles = $wpdb->get_results($titles_sql);
-
-        $cat_id = null;
-        if( isset( $_GET['filterby'] )){
-            $cat_id = absint( sanitize_text_field( $_GET['filterby'] ) );
-        }
-        $categories_select = array();
-        foreach($cat_titles as $key => $cat_title){
-            $selected = "";
-            if($cat_id === intval($cat_title->id)){
-                $selected = "selected";
-            }
-            $categories_select[$cat_title->id]['title'] = $cat_title->title;
-            $categories_select[$cat_title->id]['selected'] = $selected;
-            $categories_select[$cat_title->id]['id'] = $cat_title->id;
-        }
-        sort($categories_select);
         ?>
-        <div id="category-filter-div-surveylist-<?php echo esc_attr($which);?>" class="alignleft actions bulkactions">
-            <select name="filterby-<?php echo esc_attr( $which ); ?>" id="survey-category-filter-<?php echo esc_attr( $which ); ?>">
-                <option value=""><?php echo __('Select Category',"survey-maker")?></option>
-                <?php
-                    foreach($categories_select as $key => $cat_title){
-                        echo "<option ".esc_attr($cat_title['selected'])." value='".esc_attr($cat_title['id'])."'>".esc_attr($cat_title['title'])."</option>";
-                    }
-                ?>
-            </select>
-            <input type="button" id="doaction-<?php echo esc_attr( $which ); ?>" class="cat-filter-apply-<?php echo esc_attr( $which ); ?> button ays-survey-question-tab-all-filter-button-<?php echo esc_attr( $which ); ?>" value="Filter">
-        </div>
-        
-        <a style="margin: 0px 8px 0 0;" href="?page=<?php echo esc_attr( sanitize_text_field( $_REQUEST['page'] ) ); ?>" class="button"><?php echo __( "Clear filters", "survey-maker" ); ?></a>
-        <?php
 
-    
+    <?php
     }
+
     
     /**
      * Retrieve customers data from the database
@@ -93,21 +58,14 @@ class Submissions_List_Table extends WP_List_Table {
 
         $sql .= self::get_where_condition();
         
-        if ( ! empty( $_REQUEST['orderby'] ) ) {
-            $order_by  = ( isset( $_REQUEST['orderby'] ) && sanitize_text_field( $_REQUEST['orderby'] ) != '' ) ? sanitize_text_field( $_REQUEST['orderby'] ) : 'id';
-            $order_by .= ( ! empty( $_REQUEST['order'] ) && strtolower( $_REQUEST['order'] ) == 'asc' ) ? ' ASC' : ' DESC';
-
-            $sql_orderby = sanitize_sql_orderby( $order_by );
-
-            if ( $sql_orderby ) {
-                $sql .= ' ORDER BY ' . $sql_orderby;
-            } else {
-                $sql .= ' ORDER BY id DESC';
-            }
-        }else{
+        if ( ! empty( $_REQUEST['orderby'] )) {
+            $order_by = esc_sql( $_REQUEST['orderby'] );
+            $sql .= ' ORDER BY ' . $order_by;
+            $sql .= ! empty( $_REQUEST['order'] ) ? ' ' . esc_sql( $_REQUEST['order'] ) : ' DESC';
+        }
+        else{
             $sql .= ' ORDER BY id DESC';
         }
-
         $sql .= " LIMIT $per_page";
         $sql .= ' OFFSET ' . ( $page_number - 1 ) * $per_page;
 
@@ -116,21 +74,20 @@ class Submissions_List_Table extends WP_List_Table {
     }
 
     public static function get_where_condition(){
-        global $wpdb;
         $where = array();
         $sql = '';
 
-        // $search = ( isset( $_REQUEST['s'] ) ) ? esc_sql( $_REQUEST['s'] ) : false;
-        // if( $search ){
-            // $s = array();
+        $search = ( isset( $_REQUEST['s'] ) ) ? esc_sql( $_REQUEST['s'] ) : false;
+        if( $search ){
+            $s = array();
             // $s[] = ' `user_name` LIKE \'%'.$search.'%\' ';
             // $s[] = ' `user_email` LIKE \'%'.$search.'%\' ';
             // $s[] = ' `user_phone` LIKE \'%'.$search.'%\' ';
             // $s[] = ' `score` LIKE \'%'.$search.'%\' ';
-            // $where[] = ' ( ' . implode(' OR ', $s) . ' ) ';
-        // }
+            $where[] = ' ( ' . implode(' OR ', $s) . ' ) ';
+        }
 
-        // if(isset( $_REQUEST['fstatus'] )){
+        if(isset( $_REQUEST['fstatus'] )){            
             // $fstatus = intval($_REQUEST['fstatus']);
             // switch($fstatus){
             //     case 0:
@@ -140,27 +97,16 @@ class Submissions_List_Table extends WP_List_Table {
             //         $where[] = ' `read` = 1 ';
             //         break;
             // }
-        // }
-
-        if(! empty( $_REQUEST['filterby'] ) && intval( $_REQUEST['filterby'] ) > 0){
-            $cat_id = intval( sanitize_text_field( $_REQUEST['filterby'] ) );
-            $where[] = ' FIND_IN_SET( "'.$cat_id.'", `category_ids` ) ';
         }
 
         if( isset( $_REQUEST['wpuser'] ) ){
-            $user_id = absint( sanitize_text_field( $_REQUEST['wpuser'] ) );
+            $user_id = intval($_REQUEST['wpuser']);
             $where[] = ' `user_id` = '.$user_id.' ';
         }
         
         if( isset( $_REQUEST['survey'] ) ){
-            $quiz_id = absint( sanitize_text_field( $_REQUEST['survey'] ) );
+            $quiz_id = intval($_REQUEST['survey']);
             $where[] = ' `survey_id` = '.$quiz_id.' ';
-        }
-        
-        if( isset( $_REQUEST['s'] ) && $_REQUEST['s'] != "" ){
-            $each_survey = sanitize_text_field( $_REQUEST['s'] );
-            $do_search = ( $each_survey ) ? sprintf( " title LIKE '%%%s%%' ", esc_sql( $wpdb->esc_like( $each_survey ) ) ) : '';
-            $where[] = $do_search;
         }
         
         $where[] = ' `status` != "trashed" ';
@@ -174,7 +120,7 @@ class Submissions_List_Table extends WP_List_Table {
     public static function get_report_by_quiz_id( $quiz_id ){
         global $wpdb;
 
-        $sql = "SELECT * FROM " . $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "survey_categories WHERE quiz_id=" . absint( $quiz_id );
+        $sql = "SELECT * FROM " . $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "survey_categories WHERE quiz_id=" . absint( intval( $quiz_id ) );
 
         $result = $wpdb->get_row($sql, 'ARRAY_A');
 
@@ -184,7 +130,7 @@ class Submissions_List_Table extends WP_List_Table {
     public function get_report_by_id( $id ){
         global $wpdb;
 
-        $sql = "SELECT * FROM {$wpdb->prefix}aysquiz_reports WHERE id=" . absint( $id );
+        $sql = "SELECT * FROM {$wpdb->prefix}aysquiz_reports WHERE id=" . absint( intval( $id ) );
 
         $result = $wpdb->get_row($sql, 'ARRAY_A');
 
@@ -208,7 +154,7 @@ class Submissions_List_Table extends WP_List_Table {
                 FROM {$wpdb->prefix}aysquiz_reports
                 WHERE YEAR(DATE(`end_date`)) > 2000 ";
         if($quiz_id !== 0){
-            $sql .= " AND quiz_id = ". absint( $quiz_id ) ." ";
+            $sql .= " AND quiz_id = {$quiz_id} ";
         }
 
         $result = $wpdb->get_row($sql, 'ARRAY_A');
@@ -222,26 +168,21 @@ class Submissions_List_Table extends WP_List_Table {
         $wpdb->get_results($sql, 'ARRAY_A');
     }
 
+
     /**
      * Delete a customer record.
      *
      * @param int $id customer ID
      */
-    public static function delete_items( $id ) {
+    public static function delete_reports( $id ) {
         global $wpdb;
-        
         $wpdb->delete(
-            $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions",
-            array( 'survey_id' => $id ),
-            array( '%d' )
-        );
-        
-        $wpdb->delete(
-            $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions_questions",
-            array( 'survey_id' => $id ),
+            "{$wpdb->prefix}aysquiz_reports",
+            array( 'quiz_id' => $id ),
             array( '%d' )
         );
     }
+
 
     /**
      * Returns the count of records in the database.
@@ -251,29 +192,15 @@ class Submissions_List_Table extends WP_List_Table {
     public static function record_count() {
         global $wpdb;
 
-        $sql = "SELECT COUNT(*) FROM " . $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "surveys WHERE status != 'trashed'";
-
-        if( isset( $_GET['filterby'] ) && intval(sanitize_text_field($_GET['filterby'])) > 0){
-            $cat_id = intval( sanitize_text_field( $_GET['filterby'] ) );
-            $sql .= '&& FIND_IN_SET('.$cat_id.',category_ids) ';
-        }
-
-        if( isset( $_REQUEST['s'] ) && $_REQUEST['s'] != "" ){
-            $each_survey = sanitize_text_field( $_REQUEST['s'] );
-            $do_search = ( $each_survey ) ? sprintf( " title LIKE '%%%s%%' ", esc_sql( $wpdb->esc_like( $each_survey ) ) ) : '';
-            $sql .= 'AND '.$do_search;
-        }
+        $sql = "SELECT COUNT(*) FROM " . $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "surveys";
 
         return $wpdb->get_var( $sql );
     }    
     
-    public static function unread_records_count( $id ) {
+    public static function unread_records_count() {
         global $wpdb;
 
-        $sql = "SELECT COUNT(*)
-                FROM ".$wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions " . " 
-                WHERE ( `read` = 0 OR `read` = 2 ) AND survey_id=".absint( $id );
-        // $sql = "SELECT COUNT(*) FROM {$wpdb->prefix}aysquiz_reports WHERE `read` = 0;";
+        $sql = "SELECT COUNT(*) FROM {$wpdb->prefix}aysquiz_reports WHERE `read` = 0;";
 
         return $wpdb->get_var( $sql );
     }
@@ -286,10 +213,13 @@ class Submissions_List_Table extends WP_List_Table {
         return $wpdb->get_var( $sql );
     }
 
+
+
     /** Text displayed when no customer data is available */
     public function no_items() {
-        Survey_Maker_Data::survey_no_items_list_tables();
+        echo __( 'There are no submissions yet.', $this->plugin_name );
     }
+
 
     /**
      * Render a column when no column specific method exist.
@@ -306,8 +236,6 @@ class Submissions_List_Table extends WP_List_Table {
             case 'score':
             case 'user_count':
             case 'unreads':
-            case 'category_ids':
-            case 'last_sub_date':
             case 'id':
                 return $item[ $column_name ];
                 break;
@@ -329,6 +257,15 @@ class Submissions_List_Table extends WP_List_Table {
         );
     }
 
+
+    /**
+     * Method for name column
+     *
+     * @param array $item an array of DB data
+     *
+     * @return string
+     */
+    
     /**
      * Method for name column
      *
@@ -341,33 +278,23 @@ class Submissions_List_Table extends WP_List_Table {
 
         $delete_nonce = wp_create_nonce( $this->plugin_name . '-delete-result' );
 
-        $survey_title = stripcslashes( $item['title'] );
-
-        $q = esc_attr( $survey_title );
-
-        $restitle = Survey_Maker_Admin::ays_restriction_string( "word", $survey_title, $this->title_length );
-        $restitle = esc_attr($restitle);
-        $result = $this->unread_records_count( $item['id'] );
-
-        if( intval( $result ) > 0 ){
-            $title = sprintf( '<a href="?page=%s&survey=%d" title="%s">%s</a><input type="hidden" value="%d" class="ays_result_read">', $this->plugin_name."-each-submission", absint( $item['id'] ), $q, $restitle, 0 );
-        }else{
-            $title = sprintf( '<a href="?page=%s&survey=%d" title="%s">%s</a>', $this->plugin_name."-each-submission", absint( $item['id'] ), $q, $restitle );
-        }
-        // $title = sprintf( '<a href="?page=%s&survey=%d">%s</a><input type="hidden" value="%d" class="ays_result_read">', $this->plugin_name."-each-submission", absint( $item['id'] ), $restitle, absint( $item['id'] ));
+        $restitle = Survey_Maker_Admin::ays_restriction_string( "word", stripcslashes( $item['title'] ), 5 );
+        
+        $title = sprintf( '<a href="?page=%s&survey=%d">%s</a><input type="hidden" value="%d" class="ays_result_read">', $this->plugin_name."-each-submission", absint( $item['id'] ), $restitle, absint( $item['id'] ));
 
         $actions = array(
-            'view_details' => sprintf( '<a href="?page=%s&survey=%d">%s</a>', $this->plugin_name."-each-submission", absint( $item['id'] ), __('View details', "survey-maker")),
-            'delete' => sprintf( '<a class="ays_confirm_del" data-message="%s" href="?page=%s&action=%s&item=%s&_wpnonce=%s" title="%s">Delete</a>', $restitle."'s submissions", sanitize_text_field( $_REQUEST['page'] ), 'delete', absint( $item['id'] ), $delete_nonce, __( 'Delete all submissions of this survey', "survey-maker" ) )
+            'view_details' => sprintf( '<a href="?page=%s&survey=%d">%s</a>', $this->plugin_name."-each-submission", absint( $item['id'] ), __('View details', $this->plugin_name)),
+            'delete' => sprintf( '<a class="ays_confirm_del" data-message="%s" href="?page=%s&action=%s&result=%s&_wpnonce=%s">Delete</a>', $restitle."'s reports", esc_attr( $_REQUEST['page'] ), 'delete', absint( $item['id'] ), $delete_nonce )
         );
 
         return $title . $this->row_actions( $actions );
     }
 
+
     function column_quiz_rate( $item ) {
         global $wpdb;
 
-        $sql = "SELECT AVG(`score`) AS avg_score FROM {$wpdb->prefix}aysquiz_rates WHERE quiz_id=". absint( $item['id'] );
+        $sql = "SELECT AVG(`score`) AS avg_score FROM {$wpdb->prefix}aysquiz_rates WHERE quiz_id=".$item['id'];
         $result = $wpdb->get_var($sql);
         
         if($result == null){
@@ -382,7 +309,7 @@ class Submissions_List_Table extends WP_List_Table {
     function column_score($item){
         global $wpdb;
 
-        $sql = "SELECT AVG(`score`) AS avg_score FROM {$wpdb->prefix}aysquiz_reports WHERE quiz_id=". absint( $item['id'] );
+        $sql = "SELECT AVG(`score`) AS avg_score FROM {$wpdb->prefix}aysquiz_reports WHERE quiz_id=".$item['id'];
         $result = $wpdb->get_var($sql);
         
         if($result == null){
@@ -396,62 +323,26 @@ class Submissions_List_Table extends WP_List_Table {
     function column_user_count($item) {
         global $wpdb;
 
-        $sql = "SELECT COUNT(*)
-                FROM ".$wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions" . " 
-                WHERE survey_id=". absint( $item['id'] );
-        $result = $wpdb->get_var($sql);
+        $sql = "SELECT COUNT(*) AS res_count
+                FROM {$wpdb->prefix}aysquiz_reports
+                WHERE quiz_id=" . $item['id'];
 
-        return $result;
+        $quiz = $wpdb->get_row($sql, 'ARRAY_A');
+
+        return $quiz['res_count'];
     }
 
     function column_unreads($item) {
         global $wpdb;
         $sql = "SELECT COUNT(*)
-                FROM ".$wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions " . " 
-                WHERE ( `read` = 0 OR `read` = 2 ) AND survey_id=". absint( $item['id'] );
-        $q = intval( $wpdb->get_var( $sql ) );
+                FROM `{$wpdb->prefix}aysquiz_reports`
+                WHERE `read` = 0 AND `quiz_id` = ".$item['id'];
+        $q = intval($wpdb->get_var($sql));
         if($q != 0){
             $q = "<p style='font-size:16px;font-weight:900;color:blue'>$q</p>
             <input type='hidden' class='ays_quiz_results_unreads' value='0'>";
         }
         return $q;
-    }
-    function column_last_sub_date($item) {
-        global $wpdb;
-        $survey_id = isset($item['id']) && $item['id'] != "" ? $item['id'] : false;
-        $submissions_table = $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions";
-        $res = '';
-        if($survey_id){
-            $sql = "SELECT submission_date
-                    FROM ".$submissions_table."
-                    WHERE survey_id=". absint( $survey_id ) ." ORDER BY id DESC LIMIT 1";
-            $res = $wpdb->get_var( $sql );
-        }
-        return $res;
-    }
-
-    function column_category_ids( $item ) {
-        global $wpdb;
-
-        // Survey categories IDs
-        $category_ids = isset( $item['category_ids'] ) && $item['category_ids'] != '' ? $item['category_ids'] : '';
-        
-        if( ! empty( $category_ids ) ){
-            $sql = "SELECT id,title FROM " . $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "survey_categories WHERE id IN (" . esc_sql( $category_ids ) . ")";
-
-            $results = $wpdb->get_results($sql, 'ARRAY_A');
-            $category_location = array();
-            foreach ($results as $key => $value) {
-                $category_location[] = sprintf( '<a href="?page=%s&action=%s&id=%d" target="_blank">%s</a>', 'survey-maker-survey-categories', 'edit', $value['id'], $value['title']);
-            }
-            
-            $titles = implode( ', ', $category_location );
-
-            return $titles;
-        }
-
-        return '-';
-
     }
 
     
@@ -463,14 +354,12 @@ class Submissions_List_Table extends WP_List_Table {
     function get_columns() {
         $columns = array(
             'cb'            => '<input type="checkbox" />',
-            'title'         => __( 'Survey', "survey-maker" ),
-            // 'quiz_rate'     => __( 'Average Rate', "survey-maker" ),
-            // 'score'         => __( 'Average Score', "survey-maker" ),
-            'user_count'    => __( 'Passed Users Count', "survey-maker" ),
-            'unreads'       => __( 'Unread results', "survey-maker" ),
-            'category_ids'  => __( 'Categories', "survey-maker" ),
-            'last_sub_date' => __( 'Last submission date', "survey-maker" ),
-            'id'            => __( 'ID', "survey-maker" ),
+            'title'         => __( 'Survey', $this->plugin_name ),
+            // 'quiz_rate'     => __( 'Average Rate', $this->plugin_name ),
+            // 'score'         => __( 'Average Score', $this->plugin_name ),
+            // 'user_count'    => __( 'Passed Users Count', $this->plugin_name ),
+            // 'unreads'       => __( 'Unread results', $this->plugin_name ),
+            'id'            => __( 'ID', $this->plugin_name ),
         );
 
         return $columns;
@@ -498,9 +387,7 @@ class Submissions_List_Table extends WP_List_Table {
      */
     public function get_bulk_actions() {
         $actions = array(
-            'mark-as-read'   => __( 'Mark as read', "survey-maker"),
-            'mark-as-unread' => __( 'Mark as unread', "survey-maker"),
-            'bulk-delete'    => __( 'Delete', "survey-maker"),
+            'bulk-delete' => 'Delete',
         );
 
         return $actions;
@@ -536,17 +423,18 @@ class Submissions_List_Table extends WP_List_Table {
         if ( 'delete' === $this->current_action() ) {
 
             // In our file that handles the request, verify the nonce.
-            $nonce = sanitize_text_field( $_REQUEST['_wpnonce'] );
+            $nonce = esc_attr( $_REQUEST['_wpnonce'] );
 
             if ( ! wp_verify_nonce( $nonce, $this->plugin_name . '-delete-result' ) ) {
                 die( 'Go get a life script kiddies' );
-            } else {
-                self::delete_items( absint( sanitize_text_field($_GET['item']) ) );
+            }
+            else {
+                self::delete_reports( absint( $_GET['result'] ) );
 
                 // esc_url_raw() is used to prevent converting ampersand in url to "#038;"
                 // add_query_arg() return the current url
 
-                $url = esc_url_raw( remove_query_arg(array('action', 'survey', '_wpnonce') ) ) . '&status=' . $message;
+                $url = esc_url_raw( remove_query_arg(array('action', 'quiz', '_wpnonce') ) ) . '&status=' . $message;
                 wp_redirect( $url );
             }
 
@@ -558,67 +446,21 @@ class Submissions_List_Table extends WP_List_Table {
             || ( isset( $_POST['action2'] ) && $_POST['action2'] == 'bulk-delete' )
         ) {
 
-            $delete_ids = ( isset( $_POST['bulk-delete'] ) && ! empty( $_POST['bulk-delete'] ) ) ? esc_sql( $_POST['bulk-delete'] ) : array();
+            $delete_ids = esc_sql( $_POST['bulk-delete'] );
 
             // loop over the array of record IDs and delete them
             foreach ( $delete_ids as $id ) {
-                self::delete_items( $id );
+                self::delete_reports( $id );
+
             }
 
             // esc_url_raw() is used to prevent converting ampersand in url to "#038;"
             // add_query_arg() return the current url
 
-            $url = esc_url_raw( remove_query_arg(array('action', 'survey', '_wpnonce') ) ) . '&status=' . $message;
-            wp_redirect( $url );
-        }
-
-        // If the mark-as-read bulk action is triggered
-        if ( ( isset( $_POST['action'] ) && $_POST['action'] == 'mark-as-read' ) || ( isset( $_POST['action2'] ) && $_POST['action2'] == 'mark-as-read' ) ) {
-
-            $delete_ids = ( isset( $_POST['bulk-delete'] ) && ! empty( $_POST['bulk-delete'] ) ) ? esc_sql( $_POST['bulk-delete'] ) : array();
-            // loop over the array of record IDs and delete them
-            foreach ( $delete_ids as $id ) {
-                self::mark_as_read_reports( $id );
-            }
-
-            // esc_url_raw() is used to prevent converting ampersand in url to "#038;"
-            // add_query_arg() return the current url
-
-            $url = esc_url_raw( remove_query_arg(array('action', 'item', '_wpnonce') ) );
-            
-            $message = 'marked-as-read';
-            $url = add_query_arg( array(
-                'status' => $message,
-                'ays_survey_tab' => 'poststuff',
-            ), $url );
-            wp_redirect( $url );
-        }
-
-        // If the mark-as-unread bulk action is triggered
-        if ( ( isset( $_POST['action'] ) && $_POST['action'] == 'mark-as-unread' ) || ( isset( $_POST['action2'] ) && $_POST['action2'] == 'mark-as-unread' ) ) {
-
-            $delete_ids = ( isset( $_POST['bulk-delete'] ) && ! empty( $_POST['bulk-delete'] ) ) ? esc_sql( $_POST['bulk-delete'] ) : array();
-
-            // loop over the array of record IDs and delete them
-            foreach ( $delete_ids as $id ) {
-                self::mark_as_unread_reports( $id );
-            }
-
-            // esc_url_raw() is used to prevent converting ampersand in url to "#038;"
-            // add_query_arg() return the current url
-
-            $url = esc_url_raw( remove_query_arg(array('action', 'item', '_wpnonce') ) );
-
-            $message = 'marked-as-unread';
-            $url = add_query_arg( array(
-                'status' => $message,
-                'ays_survey_tab' => 'poststuff',
-            ), $url );
-
+            $url = esc_url_raw( remove_query_arg(array('action', 'quiz', '_wpnonce') ) ) . '&status=' . $message;
             wp_redirect( $url );
         }
     }
-    
     
     public function results_notices(){
         $status = (isset($_REQUEST['status'])) ? sanitize_text_field( $_REQUEST['status'] ) : '';
@@ -627,53 +469,19 @@ class Submissions_List_Table extends WP_List_Table {
             return;
 
         if ( 'created' == $status )
-            $updated_message = __( 'Quiz created.', "survey-maker" );
+            $updated_message = esc_html( __( 'Quiz created.', $this->plugin_name ) );
         elseif ( 'updated' == $status )
-            $updated_message = __( 'Quiz saved.', "survey-maker" );
+            $updated_message = esc_html( __( 'Quiz saved.', $this->plugin_name ) );
         elseif ( 'deleted' == $status )
-            $updated_message = __( 'Quiz deleted.', "survey-maker" );
+            $updated_message = esc_html( __( 'Quiz deleted.', $this->plugin_name ) );
 
         if ( empty( $updated_message ) )
             return;
 
         ?>
         <div class="notice notice-success is-dismissible">
-            <p> <?php echo esc_html($updated_message); ?> </p>
+            <p> <?php echo $updated_message; ?> </p>
         </div>
         <?php
-    }
-
-        /**
-     * Mark as read a customer record.
-     *
-     * @param int $id customer ID
-     */
-    public static function mark_as_read_reports( $id ) {
-        global $wpdb;
-        $x = $wpdb->update(
-            $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions",
-            array('read' => 1),
-            array('survey_id' => intval($id)),
-            array('%d'),
-            array('%d')
-        );
-        
-    }
-
-    /**
-     * Mark as unread a customer record.
-     *
-     * @param int $id customer ID
-     */
-    public static function mark_as_unread_reports( $id ) {
-        global $wpdb;
-        $wpdb->update(
-            $wpdb->prefix . SURVEY_MAKER_DB_PREFIX . "submissions",
-            array('read' => 2),
-            array('survey_id' => $id),
-            array('%d'),
-            array('%d')
-        );
-        
     }
 }
